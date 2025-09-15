@@ -3,7 +3,7 @@
  * Configures rate limiting and API throttling for Notion API tests
  */
 
-import { beforeEach, afterEach } from 'vitest';
+import { beforeEach, afterEach, beforeAll, afterAll } from 'vitest';
 import { config } from 'dotenv';
 
 // Ensure environment variables are loaded before tests run
@@ -98,6 +98,38 @@ afterEach(() => {
   if (process.env.DEBUG_RATE_LIMIT) {
     console.log(`Test completed. Total requests: ${requestCount}`);
   }
+});
+
+/**
+ * Global test environment setup
+ */
+beforeAll(async () => {
+  // Ensure build is up to date for CLI tests
+  if (process.env.NODE_ENV === 'test' && !process.env.SKIP_BUILD) {
+    console.log('Building project for tests...');
+    const { spawn } = await import('child_process');
+    await new Promise<void>((resolve, reject) => {
+      const build = spawn('npm', ['run', 'build'], { stdio: 'inherit' });
+      build.on('close', (code) => {
+        if (code === 0) {
+          resolve();
+        } else {
+          reject(new Error(`Build failed with code ${code}`));
+        }
+      });
+    });
+  }
+});
+
+/**
+ * Global cleanup after all tests
+ */
+afterAll(() => {
+  // Reset any global state
+  lastRequestTime = 0;
+  requestCount = 0;
+  requestQueue.length = 0;
+  isProcessingQueue = false;
 });
 
 /**

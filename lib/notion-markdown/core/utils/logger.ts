@@ -241,7 +241,9 @@ export class Logger {
 
     // Timestamp
     if (this.config.includeTimestamp) {
-      const time = new Date(entry.timestamp).toLocaleTimeString();
+      const time = process.env.NODE_ENV === 'test'
+        ? new Date(entry.timestamp).toISOString().substring(11, 19)
+        : new Date(entry.timestamp).toLocaleTimeString();
       parts.push(`[${time}]`);
     }
 
@@ -294,9 +296,11 @@ export class Logger {
     const indent = '  ';
 
     // Header
-    const time = this.config.includeTimestamp ? 
-      `[${new Date(entry.timestamp).toLocaleTimeString()}] ` : '';
-    const level = this.config.enableColors ? 
+    const time = this.config.includeTimestamp ?
+      `[${process.env.NODE_ENV === 'test'
+        ? new Date(entry.timestamp).toISOString().substring(11, 19)
+        : new Date(entry.timestamp).toLocaleTimeString()}] ` : '';
+    const level = this.config.enableColors ?
       `${this.COLORS[entry.level]}${entry.level.toUpperCase()}${this.COLORS.reset}` :
       entry.level.toUpperCase();
     
@@ -350,7 +354,9 @@ export class Logger {
    * Compact format: single line with minimal info
    */
   private formatCompact(entry: LogEntry): string {
-    const time = new Date(entry.timestamp).toLocaleTimeString();
+    const time = process.env.NODE_ENV === 'test'
+      ? new Date(entry.timestamp).toISOString().substring(11, 19)
+      : new Date(entry.timestamp).toLocaleTimeString();
     const level = entry.level.charAt(0).toUpperCase();
     const session = entry.metadata?.sessionId?.slice(-4) || '????';
     

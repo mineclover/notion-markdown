@@ -264,7 +264,7 @@ describe('NotionClientService', () => {
       expect(client).toBeInstanceOf(NotionClientService);
       expect(Client).toHaveBeenCalledWith({
         auth: testOptions.apiKey,
-        notionVersion: '2022-06-28',
+        notionVersion: '2025-09-03',
         timeoutMs: testOptions.timeout,
       });
     });

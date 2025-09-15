@@ -12,23 +12,42 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     setupFiles: ['./tests/setup.ts'],
-    // Increase timeout for API rate limiting
-    testTimeout: 30000, // 30 seconds
-    // Run tests sequentially to respect rate limits
-    maxConcurrency: 2,
+    // Separate timeouts for different test types
+    testTimeout: process.env.TEST_TYPE === 'unit' ? 10000 : 30000,
+    // Run tests sequentially to prevent memory issues
+    maxConcurrency: 1,
     // Retry failed tests (in case of rate limiting)
-    retry: 1,
+    retry: process.env.TEST_TYPE === 'unit' ? 0 : 2,
     // Group tests by file to minimize API conflicts
     pool: 'forks',
     poolOptions: {
       forks: {
-        singleFork: true
+        singleFork: true, // Always use single fork to reduce memory
+        isolate: false
       }
     },
     // Ensure environment variables are passed to test processes
     env: {
       ...process.env,
       NODE_ENV: 'test'
-    }
+    },
+    // Test isolation and cleanup
+    isolate: false, // Disable isolation to reduce memory usage
+    // Coverage settings
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json', 'html'],
+      exclude: [
+        'node_modules/',
+        'dist/',
+        'tests/',
+        '**/*.test.{ts,js}',
+        '**/*.config.{ts,js}'
+      ]
+    },
+    // Better test output
+    reporters: process.env.CI ? ['verbose', 'json'] : ['verbose'],
+    // File patterns for different test types
+    include: process.env.TEST_TYPE ? [`tests/${process.env.TEST_TYPE}/**/*.test.{ts,js}`] : ['tests/**/*.test.{ts,js}']
   },
 });
