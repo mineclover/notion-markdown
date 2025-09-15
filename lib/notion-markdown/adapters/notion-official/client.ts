@@ -5,9 +5,9 @@
  */
 
 import { Client } from '@notionhq/client';
-import { NotionPage, NotionPageMetadata } from '../models/notion-page.js';
-import { NotionBlock } from '../models/notion-block.js';
-import { APIConfig } from '../models/api-config.js';
+import { NotionPage, NotionPageMetadata } from '../../core/models/notion-page.js';
+import { NotionBlock } from '../../core/models/notion-block.js';
+import { APIConfig } from '../../core/models/api-config.js';
 
 export interface NotionClientOptions {
   apiKey: string;

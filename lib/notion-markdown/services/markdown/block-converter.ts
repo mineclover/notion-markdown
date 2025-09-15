@@ -4,8 +4,8 @@
  * Converts between markdown elements and Notion blocks using conversion mapping rules
  */
 
-import { MarkdownElement, ConversionMapping, ConversionOptions, ConversionResult } from '../models/conversion-mapping.js';
-import { NotionBlock, RichText } from '../models/notion-block.js';
+import { MarkdownElement, ConversionMapping, ConversionOptions, ConversionResult } from '../../core/models/conversion-mapping.js';
+import { NotionBlock, RichText } from '../../core/models/notion-block.js';
 
 export interface ConversionContext {
   preserveFormatting: boolean;

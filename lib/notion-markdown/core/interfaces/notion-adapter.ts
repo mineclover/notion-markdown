@@ -1,0 +1,80 @@
+/**
+ * Notion SDK Adapter Interface
+ *
+ * This interface allows us to support multiple Notion SDKs by providing
+ * a common abstraction layer. This makes it easy to add new SDK support
+ * without changing the core business logic.
+ */
+
+export interface NotionPage {
+  id: string;
+  title?: string;
+  url?: string;
+  createdTime?: string;
+  lastEditedTime?: string;
+  properties?: Record<string, any>;
+}
+
+export interface NotionDatabase {
+  id: string;
+  title: string;
+  properties: Record<string, any>;
+  url?: string;
+  createdTime?: string;
+  lastEditedTime?: string;
+}
+
+export interface NotionBlock {
+  id?: string;
+  type: string;
+  content: any;
+  children?: NotionBlock[];
+}
+
+export interface NotionAdapterOptions {
+  apiKey: string;
+  apiVersion?: string;
+  timeout?: number;
+  retryAttempts?: number;
+  retryDelay?: number;
+}
+
+/**
+ * Core interface that all Notion SDK adapters must implement
+ */
+export interface INotionAdapter {
+  // Connection management
+  testConnection(): Promise<{ success: boolean; responseTime?: number; message?: string }>;
+
+  // Page operations
+  getPage(pageId: string): Promise<NotionPage>;
+  createPage(data: {
+    parent: { page_id: string } | { database_id: string };
+    properties?: Record<string, any>;
+    children?: NotionBlock[];
+  }): Promise<NotionPage>;
+  updatePage(pageId: string, data: {
+    properties?: Record<string, any>;
+    archived?: boolean;
+  }): Promise<NotionPage>;
+
+  // Block operations
+  getPageBlocks(pageId: string): Promise<NotionBlock[]>;
+  appendBlocks(pageId: string, blocks: NotionBlock[]): Promise<void>;
+
+  // Database operations
+  getDatabase(databaseId: string): Promise<NotionDatabase>;
+  queryDatabase(databaseId: string, query?: any): Promise<NotionPage[]>;
+
+  // Search operations
+  search(query: string, options?: any): Promise<NotionPage[]>;
+}
+
+/**
+ * Factory interface for creating Notion adapters
+ */
+export interface INotionAdapterFactory {
+  createAdapter(options: NotionAdapterOptions): INotionAdapter;
+  getSupportedVersions(): string[];
+  getAdapterName(): string;
+}

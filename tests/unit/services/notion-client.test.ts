@@ -7,9 +7,9 @@ import {
   PageUpdateRequest, 
   BlockCreateRequest, 
   PageSearchRequest 
-} from '../../../lib/notion-markdown/services/notion-client.js';
-import { NotionPage } from '../../../lib/notion-markdown/models/notion-page.js';
-import { NotionBlock } from '../../../lib/notion-markdown/models/notion-block.js';
+} from '../../../lib/notion-markdown/adapters/notion-official/client.js';
+import { NotionPage } from '../../../lib/notion-markdown/core/models/notion-page.js';
+import { NotionBlock } from '../../../lib/notion-markdown/core/models/notion-block.js';
 
 /**
  * Unit Tests for NotionClientService
@@ -44,7 +44,7 @@ vi.mock('@notionhq/client', () => ({
 }));
 
 // Mock NotionPage and NotionBlock models
-vi.mock('../../../lib/notion-markdown/models/notion-page.js', () => ({
+vi.mock('../../../lib/notion-markdown/core/models/notion-page.js', () => ({
   NotionPage: {
     fromNotionResponse: vi.fn().mockImplementation((response: any) => ({
       metadata: {
@@ -70,7 +70,7 @@ vi.mock('../../../lib/notion-markdown/models/notion-page.js', () => ({
   },
 }));
 
-vi.mock('../../../lib/notion-markdown/models/notion-block.js', () => ({
+vi.mock('../../../lib/notion-markdown/core/models/notion-block.js', () => ({
   NotionBlock: {
     fromNotionResponse: vi.fn().mockImplementation((response: any) => ({
       id: response.id || 'block-id',

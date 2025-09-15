@@ -4,9 +4,9 @@ import {
   DatabaseService,
   DatabaseUploadRequest,
   DatabaseUploadResult
-} from '../../../lib/notion-markdown/services/DatabaseService.js';
-import { DatabaseSchema } from '../../../lib/notion-markdown/models/DatabaseSchema.js';
-import { FrontmatterProperties } from '../../../lib/notion-markdown/models/FrontmatterProperties.js';
+} from '../../../lib/notion-markdown/services/database/DatabaseService.js';
+import { DatabaseSchema } from '../../../lib/notion-markdown/core/models/DatabaseSchema.js';
+import { FrontmatterProperties } from '../../../lib/notion-markdown/core/models/FrontmatterProperties.js';
 
 /**
  * Unit Tests for DatabaseService
@@ -27,7 +27,7 @@ vi.mock('@notionhq/client', () => ({
 }));
 
 // Mock DatabaseSchema
-vi.mock('../../../lib/notion-markdown/models/DatabaseSchema.js', () => ({
+vi.mock('../../../lib/notion-markdown/core/models/DatabaseSchema.js', () => ({
   DatabaseSchema: {
     fromNotionResponse: vi.fn().mockImplementation((response: any) => ({
       id: response.id || 'database-id',

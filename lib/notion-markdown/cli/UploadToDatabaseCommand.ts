@@ -5,10 +5,10 @@
  */
 
 import { readFile } from 'fs/promises';
-import { DatabaseService } from '../services/DatabaseService.js';
-import { DatabaseValidator } from '../services/DatabaseValidator.js';
-import { APIConfig } from '../models/api-config.js';
-import { Logger } from '../utils/logger.js';
+import { DatabaseService } from '../services/database/DatabaseService.js';
+import { DatabaseValidator } from '../services/database/DatabaseValidator.js';
+import { APIConfig } from '../core/models/api-config.js';
+import { Logger } from '../core/utils/logger.js';
 
 export interface UploadToDatabaseOptions {
   file: string;

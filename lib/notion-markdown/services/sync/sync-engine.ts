@@ -4,13 +4,13 @@
  * Core synchronization logic for uploading markdown content to Notion
  */
 
-import { MarkdownFile } from '../models/markdown-file.js';
-import { NotionPage } from '../models/notion-page.js';
-import { APIConfig } from '../models/api-config.js';
-import { FileReaderService } from '../services/file-reader.js';
-import { MarkdownParserService } from '../services/markdown-parser.js';
-import { NotionClientService } from '../services/notion-client.js';
-import { BlockConverterService } from '../services/block-converter.js';
+import { MarkdownFile } from '../../core/models/markdown-file.js';
+import { NotionPage } from '../../core/models/notion-page.js';
+import { APIConfig } from '../../core/models/api-config.js';
+import { FileReaderService } from '../markdown/file-reader.js';
+import { MarkdownParserService } from '../markdown/parser.js';
+import { NotionClientService } from '../../adapters/notion-official/client.js';
+import { BlockConverterService } from '../markdown/block-converter.js';
 
 export interface SyncRequest {
   // Source options (choose one)

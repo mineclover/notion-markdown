@@ -4,10 +4,10 @@
  * Extends MarkdownParserService with specialized frontmatter parsing for database uploads
  */
 
-import { MarkdownParserService, ParseResult, ParseOptions, MarkdownMetadata } from './markdown-parser.js';
-import { FrontmatterProperties, PropertyMapping, PropertyTypeMapping } from '../models/FrontmatterProperties.js';
-import { DatabaseSchema } from '../models/DatabaseSchema.js';
-import { DatabaseValidationError, DatabaseValidationErrorCollection } from '../models/DatabaseValidationError.js';
+import { MarkdownParserService, ParseResult, ParseOptions, MarkdownMetadata } from './parser.js';
+import { FrontmatterProperties, PropertyMapping, PropertyTypeMapping } from '../../core/models/FrontmatterProperties.js';
+import { DatabaseSchema } from '../../core/models/DatabaseSchema.js';
+import { DatabaseValidationError, DatabaseValidationErrorCollection } from '../../core/models/DatabaseValidationError.js';
 
 export interface FrontmatterParseOptions extends ParseOptions {
   strictYamlParsing?: boolean;

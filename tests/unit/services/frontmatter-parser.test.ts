@@ -3,10 +3,10 @@ import {
   FrontmatterParser,
   FrontmatterParseOptions,
   FrontmatterParseResult
-} from '../../../lib/notion-markdown/services/FrontmatterParser.js';
-import { DatabaseSchema } from '../../../lib/notion-markdown/models/DatabaseSchema.js';
-import { FrontmatterProperties } from '../../../lib/notion-markdown/models/FrontmatterProperties.js';
-import { DatabaseValidationError } from '../../../lib/notion-markdown/models/DatabaseValidationError.js';
+} from '../../../lib/notion-markdown/services/markdown/frontmatter-parser.js';
+import { DatabaseSchema } from '../../../lib/notion-markdown/core/models/DatabaseSchema.js';
+import { FrontmatterProperties } from '../../../lib/notion-markdown/core/models/FrontmatterProperties.js';
+import { DatabaseValidationError } from '../../../lib/notion-markdown/core/models/DatabaseValidationError.js';
 
 /**
  * Unit Tests for FrontmatterParser

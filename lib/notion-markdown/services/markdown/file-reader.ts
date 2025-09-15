@@ -6,7 +6,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { MarkdownFile } from '../models/markdown-file.js';
+import { MarkdownFile } from '../../core/models/markdown-file.js';
 
 export interface FileReadOptions {
   encoding?: BufferEncoding;

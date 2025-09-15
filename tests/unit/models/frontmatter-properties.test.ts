@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { FrontmatterProperties } from '../../../lib/notion-markdown/models/FrontmatterProperties.js';
+import { FrontmatterProperties } from '../../../lib/notion-markdown/core/models/FrontmatterProperties.js';
 
 /**
  * Unit Tests for FrontmatterProperties

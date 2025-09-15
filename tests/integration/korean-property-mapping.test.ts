@@ -5,10 +5,10 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
-import { DatabaseService } from '../../lib/notion-markdown/services/DatabaseService.js';
-import { PropertyTypeMapper } from '../../lib/notion-markdown/services/PropertyTypeMapper.js';
-import { DatabaseSchema } from '../../lib/notion-markdown/models/DatabaseSchema.js';
-import { APIConfig } from '../../lib/notion-markdown/models/api-config.js';
+import { DatabaseService } from '../../lib/notion-markdown/services/database/DatabaseService.js';
+import { PropertyTypeMapper } from '../../lib/notion-markdown/services/database/PropertyTypeMapper.js';
+import { DatabaseSchema } from '../../lib/notion-markdown/core/models/DatabaseSchema.js';
+import { APIConfig } from '../../lib/notion-markdown/core/models/api-config.js';
 
 // Mock API config for testing
 const createMockConfig = () => {

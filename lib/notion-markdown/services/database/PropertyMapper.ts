@@ -7,8 +7,8 @@
  * - Notion 형식 변환
  */
 
-import { DatabaseSchema } from '../models/DatabaseSchema.js';
-import { FrontmatterProperties } from '../models/FrontmatterProperties.js';
+import { DatabaseSchema } from '../../core/models/DatabaseSchema.js';
+import { FrontmatterProperties } from '../../core/models/FrontmatterProperties.js';
 
 export interface PropertyMappingRule {
   frontmatterKeys: string[];

@@ -4,9 +4,9 @@
  * Comprehensive validation functions for markdown content, Notion configuration, and sync operations
  */
 
-import { MarkdownFile } from '../models/markdown-file.js';
-import { APIConfig, ValidationConfig } from '../models/api-config.js';
-import { NotionClientService } from '../services/notion-client.js';
+import { MarkdownFile } from '../../core/models/markdown-file.js';
+import { APIConfig, ValidationConfig } from '../../core/models/api-config.js';
+import { NotionClientService } from '../../adapters/notion-official/client.js';
 import { SyncRequest } from './sync-engine.js';
 
 export interface ValidationResult {

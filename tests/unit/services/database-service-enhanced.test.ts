@@ -5,9 +5,9 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { DatabaseService } from '../../../lib/notion-markdown/services/DatabaseService.js';
-import { DatabaseSchema } from '../../../lib/notion-markdown/models/DatabaseSchema.js';
-import { APIConfig } from '../../../lib/notion-markdown/models/api-config.js';
+import { DatabaseService } from '../../../lib/notion-markdown/services/database/DatabaseService.js';
+import { DatabaseSchema } from '../../../lib/notion-markdown/core/models/DatabaseSchema.js';
+import { APIConfig } from '../../../lib/notion-markdown/core/models/api-config.js';
 
 // Mock API config
 const createMockConfig = () => {

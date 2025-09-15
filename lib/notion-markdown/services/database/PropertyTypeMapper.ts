@@ -5,8 +5,8 @@
  * and provides property type inference and conversion logic.
  */
 
-import { PropertyValue, PropertyValidationResult } from '../models/PropertyValue.js';
-import { DatabaseSchema, DatabaseProperty } from '../models/DatabaseSchema.js';
+import { PropertyValue, PropertyValidationResult } from '../../core/models/PropertyValue.js';
+import { DatabaseSchema, DatabaseProperty } from '../../core/models/DatabaseSchema.js';
 
 export interface TypeMappingResult {
   type: string;

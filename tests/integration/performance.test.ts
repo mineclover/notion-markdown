@@ -11,10 +11,10 @@ import { join } from 'path';
 import { performance } from 'perf_hooks';
 
 // Import the services we're testing
-import { MarkdownParserService } from '../../lib/notion-markdown/services/markdown-parser.js';
-import { BlockConverterService } from '../../lib/notion-markdown/services/block-converter.js';
-import { FileReaderService } from '../../lib/notion-markdown/services/file-reader.js';
-import { MarkdownFile } from '../../lib/notion-markdown/models/markdown-file.js';
+import { MarkdownParserService } from '../../lib/notion-markdown/services/markdown/parser.js';
+import { BlockConverterService } from '../../lib/notion-markdown/services/markdown/block-converter.js';
+import { FileReaderService } from '../../lib/notion-markdown/services/markdown/file-reader.js';
+import { MarkdownFile } from '../../lib/notion-markdown/core/models/markdown-file.js';
 
 // Performance thresholds (in milliseconds)
 const PERFORMANCE_THRESHOLDS = {

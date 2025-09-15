@@ -5,7 +5,7 @@
  * and documentation generation capabilities.
  */
 
-import { DatabaseSchema, DatabaseProperty } from '../models/DatabaseSchema.js';
+import { DatabaseSchema, DatabaseProperty } from '../../core/models/DatabaseSchema.js';
 import { PropertyTypeMapper } from './PropertyTypeMapper.js';
 import { DatabaseService } from './DatabaseService.js';
 

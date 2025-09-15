@@ -6,10 +6,10 @@
 
 import { writeFile, mkdir } from 'fs/promises';
 import { join, dirname } from 'path';
-import { DatabaseService } from '../services/DatabaseService.js';
-import { TestMarkdownFile, TestScenario } from '../models/TestMarkdownFile.js';
-import { APIConfig } from '../models/api-config.js';
-import { Logger } from '../utils/logger.js';
+import { DatabaseService } from '../services/database/DatabaseService.js';
+import { TestMarkdownFile, TestScenario } from '../core/models/TestMarkdownFile.js';
+import { APIConfig } from '../core/models/api-config.js';
+import { Logger } from '../core/utils/logger.js';
 
 export interface GenerateTestDataOptions {
   outputDir: string;

@@ -7,7 +7,7 @@
  * - 파일 정보 자동 추가
  */
 
-import { FrontmatterProperties } from '../models/FrontmatterProperties.js';
+import { FrontmatterProperties } from '../../core/models/FrontmatterProperties.js';
 
 export interface FrontmatterConfig {
   autoAddFilePath?: boolean;

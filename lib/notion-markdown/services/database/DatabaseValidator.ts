@@ -5,12 +5,12 @@
  */
 
 import { Validator, ValidationResult, ValidationError, ValidationWarning, ValidationContext } from '../sync/validator.js';
-import { APIConfig } from '../models/api-config.js';
-import { DatabaseSchema } from '../models/DatabaseSchema.js';
-import { FrontmatterProperties } from '../models/FrontmatterProperties.js';
-import { DatabaseValidationError, DatabaseValidationErrorCollection } from '../models/DatabaseValidationError.js';
+import { APIConfig } from '../../core/models/api-config.js';
+import { DatabaseSchema } from '../../core/models/DatabaseSchema.js';
+import { FrontmatterProperties } from '../../core/models/FrontmatterProperties.js';
+import { DatabaseValidationError, DatabaseValidationErrorCollection } from '../../core/models/DatabaseValidationError.js';
 import { DatabaseService } from './DatabaseService.js';
-import { PropertyValue } from '../models/PropertyValue.js';
+import { PropertyValue } from '../../core/models/PropertyValue.js';
 
 export interface DatabaseValidationOptions {
   validateFrontmatter?: boolean;

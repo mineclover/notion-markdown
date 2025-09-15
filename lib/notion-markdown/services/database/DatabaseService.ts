@@ -4,17 +4,17 @@
  * Extends NotionClientService with database-specific operations for uploading markdown files
  */
 
-import { NotionClientService, NotionResponse, PageCreateRequest, NotionClientOptions } from './notion-client.js';
-import { DatabasePage } from '../models/DatabasePage.js';
-import { DatabaseSchema } from '../models/DatabaseSchema.js';
-import { FrontmatterProperties } from '../models/FrontmatterProperties.js';
-import { DatabaseValidationError, DatabaseValidationErrorCollection } from '../models/DatabaseValidationError.js';
-import { PropertyValue } from '../models/PropertyValue.js';
+import { NotionClientService, NotionResponse, PageCreateRequest, NotionClientOptions } from '../../adapters/notion-official/client.js';
+import { DatabasePage } from '../../core/models/DatabasePage.js';
+import { DatabaseSchema } from '../../core/models/DatabaseSchema.js';
+import { FrontmatterProperties } from '../../core/models/FrontmatterProperties.js';
+import { DatabaseValidationError, DatabaseValidationErrorCollection } from '../../core/models/DatabaseValidationError.js';
+import { PropertyValue } from '../../core/models/PropertyValue.js';
 import { PropertyTypeMapper } from './PropertyTypeMapper.js';
 import FrontmatterManager from './FrontmatterManager.js';
 import ContentManager from './ContentManager.js';
 import PropertyMapper from './PropertyMapper.js';
-import { NotionBlockConverter, ConversionOptions } from '../converters/NotionBlockConverter.js';
+import { BlockConverterService } from '../markdown/block-converter.js';
 
 export interface DatabaseUploadRequest {
   databaseId: string;

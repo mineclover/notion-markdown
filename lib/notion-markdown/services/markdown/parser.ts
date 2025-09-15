@@ -5,8 +5,8 @@
  */
 
 import { marked } from 'marked';
-import { MarkdownFile } from '../models/markdown-file.js';
-import { MarkdownElement, ConversionMapping } from '../models/conversion-mapping.js';
+import { MarkdownFile } from '../../core/models/markdown-file.js';
+import { MarkdownElement, ConversionMapping } from '../../core/models/conversion-mapping.js';
 
 export interface ParseOptions {
   preserveFormatting?: boolean;

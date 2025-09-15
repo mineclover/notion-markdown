@@ -4,12 +4,12 @@ import {
   DatabaseValidationOptions,
   DatabaseValidationContext,
   DatabaseValidationResult
-} from '../../../lib/notion-markdown/services/DatabaseValidator.js';
-import { APIConfig } from '../../../lib/notion-markdown/models/api-config.js';
-import { DatabaseSchema } from '../../../lib/notion-markdown/models/DatabaseSchema.js';
-import { FrontmatterProperties } from '../../../lib/notion-markdown/models/FrontmatterProperties.js';
-import { DatabaseService } from '../../../lib/notion-markdown/services/DatabaseService.js';
-import { PropertyValue } from '../../../lib/notion-markdown/models/PropertyValue.js';
+} from '../../../lib/notion-markdown/services/database/DatabaseValidator.js';
+import { APIConfig } from '../../../lib/notion-markdown/core/models/api-config.js';
+import { DatabaseSchema } from '../../../lib/notion-markdown/core/models/DatabaseSchema.js';
+import { FrontmatterProperties } from '../../../lib/notion-markdown/core/models/FrontmatterProperties.js';
+import { DatabaseService } from '../../../lib/notion-markdown/services/database/DatabaseService.js';
+import { PropertyValue } from '../../../lib/notion-markdown/core/models/PropertyValue.js';
 
 /**
  * Unit Tests for DatabaseValidator
@@ -18,10 +18,10 @@ import { PropertyValue } from '../../../lib/notion-markdown/models/PropertyValue
  */
 
 // Mock dependencies
-vi.mock('../../../lib/notion-markdown/services/DatabaseService.js');
-vi.mock('../../../lib/notion-markdown/models/api-config.js');
-vi.mock('../../../lib/notion-markdown/models/FrontmatterProperties.js');
-vi.mock('../../../lib/notion-markdown/models/PropertyValue.js');
+vi.mock('../../../lib/notion-markdown/services/database/DatabaseService.js');
+vi.mock('../../../lib/notion-markdown/core/models/api-config.js');
+vi.mock('../../../lib/notion-markdown/core/models/FrontmatterProperties.js');
+vi.mock('../../../lib/notion-markdown/core/models/PropertyValue.js');
 
 describe('DatabaseValidator', () => {
   let validator: DatabaseValidator;

@@ -6,57 +6,60 @@
  */
 
 // Core Models
-export { MarkdownFile } from './models/markdown-file.js';
-export { NotionPage, NotionPageMetadata } from './models/notion-page.js';
-export { NotionBlock, RichText } from './models/notion-block.js';
-export { ConversionMapping, MarkdownElement } from './models/conversion-mapping.js';
-export { APIConfig } from './models/api-config.js';
-export { DatabasePage } from './models/DatabasePage.js';
-export { FrontmatterProperties } from './models/FrontmatterProperties.js';
-export { PropertyValue } from './models/PropertyValue.js';
-export { DatabaseSchema } from './models/DatabaseSchema.js';
-export { DatabaseValidationError, DatabaseValidationErrorCollection } from './models/DatabaseValidationError.js';
-export { TestMarkdownFile } from './models/TestMarkdownFile.js';
+export { MarkdownFile } from './core/models/markdown-file.js';
+export { NotionPage, NotionPageMetadata } from './core/models/notion-page.js';
+export { NotionBlock, RichText } from './core/models/notion-block.js';
+export { ConversionMapping, MarkdownElement } from './core/models/conversion-mapping.js';
+export { APIConfig } from './core/models/api-config.js';
+export { DatabasePage } from './core/models/DatabasePage.js';
+export { FrontmatterProperties } from './core/models/FrontmatterProperties.js';
+export { PropertyValue } from './core/models/PropertyValue.js';
+export { DatabaseSchema } from './core/models/DatabaseSchema.js';
+export { DatabaseValidationError, DatabaseValidationErrorCollection } from './core/models/DatabaseValidationError.js';
+export { TestMarkdownFile } from './core/models/TestMarkdownFile.js';
 
 // Services
-export { FileReaderService } from './services/file-reader.js';
-export { MarkdownParserService } from './services/markdown-parser.js';
-export { NotionClientService } from './services/notion-client.js';
-export { BlockConverterService } from './services/block-converter.js';
-export { DatabaseService } from './services/DatabaseService.js';
-export { FrontmatterParser } from './services/FrontmatterParser.js';
-export { DatabaseValidator } from './services/DatabaseValidator.js';
-export { PropertyTypeMapper } from './services/PropertyTypeMapper.js';
-export { SchemaIntrospectionService } from './services/SchemaIntrospectionService.js';
+export { FileReaderService } from './services/markdown/file-reader.js';
+export { MarkdownParserService } from './services/markdown/parser.js';
+export { BlockConverterService } from './services/markdown/block-converter.js';
+export { DatabaseService } from './services/database/DatabaseService.js';
+export { FrontmatterParser } from './services/markdown/frontmatter-parser.js';
+export { DatabaseValidator } from './services/database/DatabaseValidator.js';
+export { PropertyTypeMapper } from './services/database/PropertyTypeMapper.js';
+export { SchemaIntrospectionService } from './services/database/SchemaIntrospectionService.js';
+
+// Adapters
+export { NotionClientService } from './adapters/notion-official/client.js';
+export { createNotionAdapter, getAvailableAdapters } from './adapters/factory.js';
 
 // Core Sync Logic
-export { SyncEngine, SyncRequest, SyncResult, SyncOptions } from './sync/sync-engine.js';
-export { Validator, ValidationResult } from './sync/validator.js';
+export { SyncEngine, SyncRequest, SyncResult, SyncOptions } from './services/sync/sync-engine.js';
+export { Validator, ValidationResult } from './services/sync/validator.js';
 
 // Import for use in implementation
 import * as fs from 'fs';
-import { APIConfig } from './models/api-config.js';
-import { SyncEngine, SyncRequest } from './sync/sync-engine.js';
-import { Validator } from './sync/validator.js';
-import { NotionClientService } from './services/notion-client.js';
-import { FileReaderService } from './services/file-reader.js';
-import { MarkdownFile } from './models/markdown-file.js';
-import { NotionPage } from './models/notion-page.js';
-import { NotionBlock } from './models/notion-block.js';
-import { ConversionMapping } from './models/conversion-mapping.js';
-import { MarkdownParserService } from './services/markdown-parser.js';
-import { BlockConverterService } from './services/block-converter.js';
-import { DatabaseService } from './services/DatabaseService.js';
-import { FrontmatterParser } from './services/FrontmatterParser.js';
-import { DatabaseValidator } from './services/DatabaseValidator.js';
-import { PropertyTypeMapper } from './services/PropertyTypeMapper.js';
-import { SchemaIntrospectionService } from './services/SchemaIntrospectionService.js';
-import { DatabasePage } from './models/DatabasePage.js';
-import { FrontmatterProperties } from './models/FrontmatterProperties.js';
-import { PropertyValue } from './models/PropertyValue.js';
-import { DatabaseSchema } from './models/DatabaseSchema.js';
-import { DatabaseValidationError, DatabaseValidationErrorCollection } from './models/DatabaseValidationError.js';
-import { TestMarkdownFile } from './models/TestMarkdownFile.js';
+import { APIConfig } from './core/models/api-config.js';
+import { SyncEngine, SyncRequest } from './services/sync/sync-engine.js';
+import { Validator } from './services/sync/validator.js';
+import { NotionClientService } from './adapters/notion-official/client.js';
+import { FileReaderService } from './services/markdown/file-reader.js';
+import { MarkdownFile } from './core/models/markdown-file.js';
+import { NotionPage } from './core/models/notion-page.js';
+import { NotionBlock } from './core/models/notion-block.js';
+import { ConversionMapping } from './core/models/conversion-mapping.js';
+import { MarkdownParserService } from './services/markdown/parser.js';
+import { BlockConverterService } from './services/markdown/block-converter.js';
+import { DatabaseService } from './services/database/DatabaseService.js';
+import { FrontmatterParser } from './services/markdown/frontmatter-parser.js';
+import { DatabaseValidator } from './services/database/DatabaseValidator.js';
+import { PropertyTypeMapper } from './services/database/PropertyTypeMapper.js';
+import { SchemaIntrospectionService } from './services/database/SchemaIntrospectionService.js';
+import { DatabasePage } from './core/models/DatabasePage.js';
+import { FrontmatterProperties } from './core/models/FrontmatterProperties.js';
+import { PropertyValue } from './core/models/PropertyValue.js';
+import { DatabaseSchema } from './core/models/DatabaseSchema.js';
+import { DatabaseValidationError, DatabaseValidationErrorCollection } from './core/models/DatabaseValidationError.js';
+import { TestMarkdownFile } from './core/models/TestMarkdownFile.js';
 
 // Re-export types for backward compatibility
 export interface SyncOptionsLegacy {

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { DatabaseSchema, DatabaseProperty } from '../../../lib/notion-markdown/models/DatabaseSchema.js';
+import { DatabaseSchema, DatabaseProperty } from '../../../lib/notion-markdown/core/models/DatabaseSchema.js';
 
 /**
  * Unit Tests for DatabaseSchema

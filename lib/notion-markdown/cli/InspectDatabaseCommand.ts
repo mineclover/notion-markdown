@@ -4,10 +4,10 @@
  * CLI command for inspecting Notion database schemas and properties
  */
 
-import { DatabaseService } from '../services/DatabaseService.js';
-import { DatabaseSchema } from '../models/DatabaseSchema.js';
-import { APIConfig } from '../models/api-config.js';
-import { Logger } from '../utils/logger.js';
+import { DatabaseService } from '../services/database/DatabaseService.js';
+import { DatabaseSchema } from '../core/models/DatabaseSchema.js';
+import { APIConfig } from '../core/models/api-config.js';
+import { Logger } from '../core/utils/logger.js';
 
 export interface InspectDatabaseOptions {
   databaseId: string;

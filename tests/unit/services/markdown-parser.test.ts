@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { marked } from 'marked';
-import { MarkdownParserService, ParseOptions, ParseResult } from '../../../lib/notion-markdown/services/markdown-parser.js';
-import { MarkdownFile } from '../../../lib/notion-markdown/models/markdown-file.js';
-import { MarkdownElement } from '../../../lib/notion-markdown/models/conversion-mapping.js';
+import { MarkdownParserService, ParseOptions, ParseResult } from '../../../lib/notion-markdown/services/markdown/parser.js';
+import { MarkdownFile } from '../../../lib/notion-markdown/core/models/markdown-file.js';
+import { MarkdownElement } from '../../../lib/notion-markdown/core/models/conversion-mapping.js';
 
 /**
  * Unit Tests for MarkdownParserService
@@ -20,7 +20,7 @@ vi.mock('marked', () => ({
 }));
 
 // Mock MarkdownFile
-vi.mock('../../../lib/notion-markdown/models/markdown-file.js', () => ({
+vi.mock('../../../lib/notion-markdown/core/models/markdown-file.js', () => ({
   MarkdownFile: vi.fn().mockImplementation((content: string, filePath: string, metadata: any) => ({
     content,
     metadata: {

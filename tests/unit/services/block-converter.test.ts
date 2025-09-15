@@ -3,8 +3,8 @@ import {
   BlockConverterService, 
   ConversionContext, 
   BlockConversionResult
-} from '../../../lib/notion-markdown/services/block-converter.js';
-import { MarkdownElement } from '../../../lib/notion-markdown/models/conversion-mapping.js';
+} from '../../../lib/notion-markdown/services/markdown/block-converter.js';
+import { MarkdownElement } from '../../../lib/notion-markdown/core/models/conversion-mapping.js';
 
 /**
  * Unit Tests for BlockConverterService
@@ -13,7 +13,7 @@ import { MarkdownElement } from '../../../lib/notion-markdown/models/conversion-
  */
 
 // Mock ConversionMapping
-vi.mock('../../../lib/notion-markdown/models/conversion-mapping.js', () => {
+vi.mock('../../../lib/notion-markdown/core/models/conversion-mapping.js', () => {
   return {
     ConversionMapping: vi.fn().mockImplementation(() => {
       return {
@@ -58,7 +58,7 @@ vi.mock('../../../lib/notion-markdown/models/conversion-mapping.js', () => {
 });
 
 // Mock NotionBlock
-vi.mock('../../../lib/notion-markdown/models/notion-block.js', () => ({
+vi.mock('../../../lib/notion-markdown/core/models/notion-block.js', () => ({
   NotionBlock: {
     fromNotionResponse: vi.fn().mockImplementation((response: any) => ({
       id: response.id || 'block-id',

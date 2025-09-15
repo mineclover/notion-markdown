@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
-import { FileReaderService, FileReadOptions, FileReadResult, DirectoryReadResult } from '../../../lib/notion-markdown/services/file-reader.js';
-import { MarkdownFile } from '../../../lib/notion-markdown/models/markdown-file.js';
+import { FileReaderService, FileReadOptions, FileReadResult, DirectoryReadResult } from '../../../lib/notion-markdown/services/markdown/file-reader.js';
+import { MarkdownFile } from '../../../lib/notion-markdown/core/models/markdown-file.js';
 
 /**
  * Unit Tests for FileReaderService
@@ -25,7 +25,7 @@ vi.mock('fs', () => ({
   watch: vi.fn(),
 }));
 
-vi.mock('../../../lib/notion-markdown/models/markdown-file.js', () => ({
+vi.mock('../../../lib/notion-markdown/core/models/markdown-file.js', () => ({
   MarkdownFile: vi.fn().mockImplementation((content: string, filePath: string, metadata: any) => ({
     content,
     metadata: {

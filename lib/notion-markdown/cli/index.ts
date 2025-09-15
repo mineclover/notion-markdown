@@ -9,9 +9,9 @@
 import 'dotenv/config';
 
 import { syncMarkdownToNotion, validateMarkdown, testNotionConnection } from '../index.js';
-import { ConfigLoader } from '../config/config-loader.js';
-import { Logger } from '../utils/logger.js';
-import { ErrorHandler } from '../utils/error-handler.js';
+import { ConfigLoader } from '../core/config/config-loader.js';
+import { Logger } from '../core/utils/logger.js';
+import { ErrorHandler } from '../core/utils/error-handler.js';
 import { UploadToDatabaseCommand } from './UploadToDatabaseCommand.js';
 import { ValidateDatabaseCommand } from './ValidateDatabaseCommand.js';
 import { InspectDatabaseCommand } from './InspectDatabaseCommand.js';

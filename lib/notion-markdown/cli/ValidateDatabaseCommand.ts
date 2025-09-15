@@ -5,11 +5,11 @@
  */
 
 import { readFile } from 'fs/promises';
-import { DatabaseValidator } from '../services/DatabaseValidator.js';
-import { FrontmatterParser } from '../services/FrontmatterParser.js';
-import { DatabaseService } from '../services/DatabaseService.js';
-import { APIConfig } from '../models/api-config.js';
-import { Logger } from '../utils/logger.js';
+import { DatabaseValidator } from '../services/database/DatabaseValidator.js';
+import { FrontmatterParser } from '../services/markdown/frontmatter-parser.js';
+import { DatabaseService } from '../services/database/DatabaseService.js';
+import { APIConfig } from '../core/models/api-config.js';
+import { Logger } from '../core/utils/logger.js';
 
 export interface ValidateDatabaseOptions {
   file: string;
