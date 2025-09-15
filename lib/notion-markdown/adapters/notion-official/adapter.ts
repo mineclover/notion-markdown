@@ -33,7 +33,7 @@ export class NotionOfficialAdapter implements INotionAdapter {
 
     const page = response.data;
     return {
-      id: page.metadata?.id || page.id,
+      id: page.metadata?.id || '',
       title: this.extractTitleFromProperties(page.properties) || '',
       url: page.metadata?.url || '',
       createdTime: page.metadata?.createdTime?.toISOString() || new Date().toISOString(),
@@ -64,7 +64,7 @@ export class NotionOfficialAdapter implements INotionAdapter {
 
     const page = response.data;
     return {
-      id: page.metadata?.id || page.id,
+      id: page.metadata?.id || '',
       title: this.extractTitleFromProperties(page.properties) || '',
       url: page.metadata?.url || '',
       createdTime: page.metadata?.createdTime?.toISOString() || new Date().toISOString(),
@@ -89,7 +89,7 @@ export class NotionOfficialAdapter implements INotionAdapter {
 
     const page = response.data;
     return {
-      id: page.metadata?.id || page.id,
+      id: page.metadata?.id || '',
       title: this.extractTitleFromProperties(page.properties) || '',
       url: page.metadata?.url || '',
       createdTime: page.metadata?.createdTime?.toISOString() || new Date().toISOString(),
@@ -140,7 +140,7 @@ export class NotionOfficialAdapter implements INotionAdapter {
     }
 
     return response.data.map(page => ({
-      id: page.metadata?.id || page.id,
+      id: page.metadata?.id || '',
       title: this.extractTitleFromProperties(page.properties) || '',
       url: page.metadata?.url || '',
       createdTime: page.metadata?.createdTime?.toISOString() || new Date().toISOString(),
@@ -148,27 +148,14 @@ export class NotionOfficialAdapter implements INotionAdapter {
       properties: page.properties || {}
     }));
   }
-}
-
-export class NotionOfficialAdapterFactory implements INotionAdapterFactory {
-  createAdapter(options: NotionAdapterOptions): INotionAdapter {
-    return new NotionOfficialAdapter(options);
-  }
-
-  getSupportedVersions(): string[] {
-    return ['2022-06-28', '2023-08-01', '2025-09-03'];
-  }
-
-  getAdapterName(): string {
-    return 'notion-official';
-  }
 
   private extractTitleFromProperties(properties?: any): string {
     if (!properties) return '';
 
-    const titleProperty = Object.values(properties).find((prop: any) => prop.type === 'title');
-    if (titleProperty && titleProperty.title && titleProperty.title.length > 0) {
-      return titleProperty.title[0].plain_text || titleProperty.title[0].text?.content || '';
+    const titleProperty = Object.values(properties).find((prop: any) => prop?.type === 'title');
+    if (titleProperty && (titleProperty as any).title && (titleProperty as any).title.length > 0) {
+      const titleContent = (titleProperty as any).title[0];
+      return titleContent.plain_text || titleContent.text?.content || '';
     }
 
     return '';

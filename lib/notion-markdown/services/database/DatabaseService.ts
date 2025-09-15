@@ -14,7 +14,8 @@ import { PropertyTypeMapper } from './PropertyTypeMapper.js';
 import FrontmatterManager from './FrontmatterManager.js';
 import ContentManager from './ContentManager.js';
 import PropertyMapper from './PropertyMapper.js';
-import { BlockConverterService } from '../markdown/block-converter.js';
+import { BlockConverterService, ConversionContext } from '../markdown/block-converter.js';
+import { ConversionOptions } from '../../core/models/conversion-mapping.js';
 
 export interface DatabaseUploadRequest {
   databaseId: string;
@@ -70,14 +71,14 @@ export class DatabaseService extends NotionClientService {
   private frontmatterManager: FrontmatterManager;
   private contentManager: ContentManager;
   private propertyMapper: PropertyMapper;
-  private blockConverter: NotionBlockConverter;
+  private blockConverter: BlockConverterService;
 
   constructor(options?: NotionClientOptions) {
     super(options);
     this.frontmatterManager = new FrontmatterManager();
     this.contentManager = new ContentManager();
     this.propertyMapper = new PropertyMapper();
-    this.blockConverter = new NotionBlockConverter();
+    this.blockConverter = new BlockConverterService();
   }
 
   /**
@@ -1178,31 +1179,23 @@ empty_required: ""`;
         block_id: pageId
       });
 
-      // Notion 블록을 마크다운으로 변환 (새로운 구조화된 시스템 사용)
-      const conversionOptions: ConversionOptions = {
-        logUnsupportedBlocks: true,
-        includeEmptyBlocks: false,
-        collectStats: true,
-        includeUnsupportedAsComments: true
-      };
+      // Notion 블록을 마크다운 요소로 변환
+      const markdownElements = this.blockConverter.convertToMarkdownElements(blocksResponse.results);
 
-      const conversionResult = this.blockConverter.convertBlocksToMarkdown(
-        blocksResponse.results,
-        conversionOptions
-      );
-
-      const markdownContent = conversionResult.markdown;
-
-      // 변환 통계 로깅
-      if (conversionResult.stats) {
-        console.log(`📊 블록 변환 통계:`);
-        console.log(`   - 총 블록: ${conversionResult.stats.totalBlocks}`);
-        console.log(`   - 변환 성공: ${conversionResult.stats.convertedBlocks}`);
-        console.log(`   - 변환율: ${conversionResult.stats.conversionRate.toFixed(1)}%`);
-        if (conversionResult.stats.unsupportedTypes.length > 0) {
-          console.log(`   - 미지원 타입: ${conversionResult.stats.unsupportedTypes.join(', ')}`);
+      // 마크다운 요소를 텍스트로 변환 (간단한 변환)
+      const markdownContent = markdownElements.map(element => {
+        if (element.type === 'heading') {
+          const level = '#'.repeat(element.level || 1);
+          return `${level} ${element.content}`;
+        } else if (element.type === 'paragraph') {
+          return element.content;
+        } else if (element.type === 'list_item') {
+          return `- ${element.content}`;
         }
-      }
+        return element.content || '';
+      }).join('\n\n');
+
+      console.log(`📊 블록 변환 완료: ${markdownElements.length}개 요소 처리`);
 
       // 페이지 제목 추출
       let pageTitle = 'Downloaded Page';
@@ -1256,14 +1249,16 @@ empty_required: ""`;
    * 지원하는 Notion 블록 타입 목록 반환
    */
   public getSupportedBlockTypes(): string[] {
-    return this.blockConverter.getSupportedBlockTypes();
+    return ['paragraph', 'heading_1', 'heading_2', 'heading_3', 'bulleted_list_item', 'numbered_list_item'];
   }
 
   /**
    * 블록 배열에서 미지원 타입 찾기
    */
   public getUnsupportedBlockTypes(blocks: any[]): string[] {
-    return this.blockConverter.getUnsupportedBlockTypes(blocks);
+    const supportedTypes = this.getSupportedBlockTypes();
+    const usedTypes = [...new Set(blocks.map(block => block.type))];
+    return usedTypes.filter(type => !supportedTypes.includes(type));
   }
 
   /**
@@ -1274,7 +1269,11 @@ empty_required: ""`;
     description: string;
     converter: string;
   }> {
-    return this.blockConverter.getConverterInfo();
+    return [{
+      types: this.getSupportedBlockTypes(),
+      description: 'Basic Notion block converter',
+      converter: 'BlockConverterService'
+    }];
   }
 
   /**
@@ -1287,7 +1286,17 @@ empty_required: ""`;
     unsupportedTypes: string[];
     conversionRate: number;
   } {
-    return this.blockConverter.generateStats(blocks);
+    const supportedTypes = this.getSupportedBlockTypes();
+    const convertedBlocks = blocks.filter(block => supportedTypes.includes(block.type));
+    const unsupportedTypes = this.getUnsupportedBlockTypes(blocks);
+
+    return {
+      totalBlocks: blocks.length,
+      convertedBlocks: convertedBlocks.length,
+      skippedBlocks: blocks.length - convertedBlocks.length,
+      unsupportedTypes,
+      conversionRate: blocks.length > 0 ? (convertedBlocks.length / blocks.length) * 100 : 0
+    };
   }
 }
 
