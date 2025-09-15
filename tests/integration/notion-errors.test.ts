@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { sync, validate } from '../../lib/notion-markdown/index.js';
 import { writeFileSync, mkdirSync, rmSync } from 'fs';
 import { join } from 'path';
+import { RateLimiter } from '../setup.js';
 
 /**
  * Integration Tests: Notion API Error Scenarios
@@ -43,7 +44,7 @@ This is a test document.`;
         pageId: '12345678-1234-1234-1234-123456789abc'
       };
 
-      const result = await validate(validateRequest);
+      const result = await RateLimiter.queueApiRequest(() => validate(validateRequest));
 
       // Restore original API key
       process.env.NOTION_API_KEY = originalApiKey;
@@ -75,7 +76,7 @@ This is a test document.`;
         pageId: '12345678-1234-1234-1234-123456789abc'
       };
 
-      const result = await sync(syncRequest);
+      const result = await RateLimiter.queueApiRequest(() => sync(syncRequest));
 
       // Restore original API key
       process.env.NOTION_API_KEY = originalApiKey;
@@ -105,7 +106,7 @@ This is a test document.`;
         pageId: readOnlyPageId
       };
 
-      const result = await sync(syncRequest);
+      const result = await RateLimiter.queueApiRequest(() => sync(syncRequest));
 
       // Should handle permission errors gracefully
       if (!result.success && result.error?.code === 'INSUFFICIENT_PERMISSIONS') {
@@ -134,7 +135,7 @@ This is a test document.`;
         pageId: '12345678-1234-1234-1234-123456789abc'
       };
 
-      const result = await sync(syncRequest);
+      const result = await RateLimiter.queueApiRequest(() => sync(syncRequest));
 
       // If rate limited, should provide proper error response
       if (!result.success && result.error?.code === 'RATE_LIMITED') {
@@ -161,7 +162,7 @@ This is a test document.`;
         pageId: '12345678-1234-1234-1234-123456789abc'
       };
 
-      const result = await sync(syncRequest);
+      const result = await RateLimiter.queueApiRequest(() => sync(syncRequest));
 
       // Should handle network errors gracefully if they occur
       if (!result.success && result.error?.code === 'NETWORK_ERROR') {
@@ -190,7 +191,7 @@ This is a test document.`;
         pageId: nonexistentPageId
       };
 
-      const result = await sync(syncRequest);
+      const result = await RateLimiter.queueApiRequest(() => sync(syncRequest));
 
       // Should handle missing pages appropriately
       if (!result.success) {
@@ -211,7 +212,7 @@ This is a test document.`;
         pageId: '12345678-1234-1234-1234-123456789abc'
       };
 
-      const result = await sync(syncRequest);
+      const result = await RateLimiter.queueApiRequest(() => sync(syncRequest));
 
       // Should handle conversion errors if they occur
       if (!result.success && result.error?.code === 'CONVERSION_ERROR') {
@@ -237,7 +238,7 @@ This is a test document.`;
         pageId: '12345678-1234-1234-1234-123456789abc'
       };
 
-      const result = await sync(syncRequest);
+      const result = await RateLimiter.queueApiRequest(() => sync(syncRequest));
 
       // All error responses should have meaningful messages
       if (!result.success) {
@@ -261,7 +262,7 @@ This is a test document.`;
         pageId: '12345678-1234-1234-1234-123456789abc'
       };
 
-      const result = await sync(syncRequest);
+      const result = await RateLimiter.queueApiRequest(() => sync(syncRequest));
 
       // Should handle 500 errors if they occur
       if (!result.success && result.error?.code === 'INTERNAL_ERROR') {

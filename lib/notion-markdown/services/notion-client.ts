@@ -81,7 +81,7 @@ export class NotionClientService {
     }
 
     this.options = {
-      apiVersion: '2022-06-28',
+      apiVersion: process.env.NOTION_API_VERSION || '2022-06-28',
       timeout: 30000,
       retryAttempts: 3,
       retryDelay: 1000,
