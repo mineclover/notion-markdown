@@ -1,489 +1,764 @@
-# 🔗 Dependency Linker
+# Notion Markdown
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Built with Bun](https://img.shields.io/badge/Built%20with-Bun-f9f1e1)](https://bun.sh)
-[![Clean Architecture](https://img.shields.io/badge/Architecture-Clean-blue)](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.0+-blue)](https://www.typescriptlang.org/)
-[![Tests](https://img.shields.io/badge/Tests-48%2F48%20%E2%9C%85-green)](./docs/TEST_CASES.md)
-[![Domain Coverage](https://img.shields.io/badge/Domain%20Coverage-100%25-brightgreen)](./docs/DOMAIN_ENTITIES_GUIDE.md)
+Simple CLI tool to upload markdown files to Notion pages with **real API integration**.
 
-**Clean Architecture 기반 TypeScript/JavaScript 프로젝트 의존성 추적 및 Notion 동기화 시스템**
+## Features
 
-Git 통합과 다중 언어 파서를 활용한 지능적 코드베이스 분석 및 자동화된 문서화 도구입니다.
+- ✅ **Real Notion API Integration**: Direct integration with Notion API, no mock data
+- ✅ **Markdown Parsing**: Support for headers, lists, code blocks, and other markdown elements
+- ✅ **Command Line Interface**: Easy-to-use CLI commands
+- ✅ **File Validation**: Pre-upload file and API validation
+- ✅ **Dry Run Mode**: Preview changes before uploading
+- ✅ **TypeScript Support**: Complete type safety and intellisense
+- ✅ **Programmatic API**: Use as a library in your own projects
 
-## 🎉 Version 2.0 - Clean Architecture 완성
-
-### ✅ 새로운 도메인 엔티티 구현
-- **ProjectExploration**: 프로젝트 분석 및 파일 탐색 비즈니스 로직 (22 tests ✅)
-- **DataCollectionRules**: 보안, 프라이버시, 데이터 수집 제약사항 (26 tests ✅)
-- **완벽한 테스트 커버리지**: 48/48 테스트 통과로 비즈니스 로직 검증 완료
-
-### 🛡️ 보안 & 프라이버시 강화
-- **자동 콘텐츠 필터링**: API 키, 비밀번호, 토큰 자동 마스킹
-- **경로 익명화**: 개인정보가 포함된 파일 경로 보호
-- **속도 제한**: 리소스 남용 방지 및 안정성 향상
-- **GDPR 준수**: 데이터 최소화 및 개인정보 보호
-
-## 🎯 핵심 특징
-
-### 🏗️ **Clean Architecture 설계**
-- **계층 분리**: CLI → Services → Domain ← Infrastructure → Shared
-- **의존성 역전**: 인터페이스 기반 모듈 설계
-- **확장성**: 플러그인 아키텍처로 새로운 언어 파서 쉽게 추가
-
-### 🧠 **다중 언어 지원**
-- **TypeScript/JavaScript**: Tree-sitter + AST 분석
-- **Python**: import/dependency 추적 
-- **Go**: 모듈 시스템 분석
-- **Rust**: Cargo.toml 기반 crate 분석
-
-### ⚡ **성능 최적화**
-- **SQLite 인덱싱**: 빠른 파일 상태 조회 (< 1초)
-- **점진적 업데이트**: 변경된 파일만 동기화
-- **배치 처리**: 대량 데이터 효율적 업로드
-- **캐싱 시스템**: 의존성 그래프 재사용
-- **적응형 탐색**: 프로젝트 규모별 최적화된 처리 전략
-
-### 🔄 **완전 자동화**
-- **Git 통합**: pre-commit/post-commit 훅 지원
-- **실시간 감지**: 파일 변경 시 자동 동기화
-- **CLI 데이터베이스 관리**: 스키마 기반 자동 생성
-- **에러 복구**: 복구 메커니즘과 상세 리포팅
-
-## 🚀 빠른 시작
-
-### 1. 설치 및 초기 설정
+## Installation
 
 ```bash
-# 저장소 클론 및 설치
-git clone https://github.com/mineclover/dependency-linker.git
-cd dependency-linker
-bun install
-
-# 환경 설정 (.env 파일 생성)
-cp .env.example .env
-# NOTION_API_KEY와 NOTION_PARENT_PAGE_ID 설정
-
-# 프로젝트 초기화
-bun run deplink init --template basic
+npm install
+npm run build
 ```
 
-### 2. 데이터베이스 설정 (CLI)
+## Quick Start
+
+1. **Get your Notion API key**:
+   - Go to [Notion Developers](https://www.notion.so/my-integrations)
+   - Create a new integration and copy the API key
+
+2. **Set up environment**:
+   ```bash
+   export NOTION_API_KEY=secret_your_integration_token_here
+   ```
+
+3. **Connect to a Notion page**:
+   - In your Notion page, click "Share" → "Add connection" → Select your integration
+
+4. **Upload a markdown file**:
+   ```bash
+   npm run start sync -f your-document.md -p your-page-id
+   ```
+
+## CLI Usage
+
+### Basic Commands
 
 ```bash
-# 데이터베이스 스키마 초기화
-bun run deplink-db init
+# Test API connection
+npm run start test -k your_api_key
 
-# 연결 및 스키마 검증
-bun run deplink-db check
+# Validate a markdown file
+npm run start validate -f document.md
 
-# 데이터베이스 테스트
-bun run deplink-db test
+# Preview upload (dry run)
+npm run start sync -f document.md -p page_id --dry-run
+
+# Upload to Notion
+npm run start sync -f document.md -p page_id
 ```
 
-### 3. 현재 프로젝트 분석
+### Environment Configuration
 
-```bash
-# 기본 CLI 사용
-bun run deplink --help
+Create a `.env` file in your project root:
 
-# 현재 프로젝트 탐색
-bun run deplink explore enhanced
-
-# 의존성 수집 및 분석
-bun run deplink collect dependencies
-
-# 워크스페이스 상태 확인
-bun run deplink workspace status
+```env
+NOTION_API_KEY=secret_your_integration_token_here
+NOTION_DEFAULT_PAGE_ID=your-default-page-id
 ```
 
-### 4. 고급 기능
+### Command Reference
 
-```bash
-# 문서 관리
-bun run deplink docs view README.md
-bun run deplink docs track
+| Command | Description | Required Options |
+|---------|-------------|------------------|
+| `test` | Test Notion API connection | `-k` or `NOTION_API_KEY` |
+| `validate` | Validate markdown file | `-f` (file path) |
+| `sync` | Upload to Notion | `-f` (file), `-p` (page ID) |
 
-# 개발자 도구
-bun run deplink dev test --unit
-bun run deplink dev debug --logs
+**Common Options:**
+- `-f, --file`: Markdown file path
+- `-p, --page-id`: Target Notion page ID  
+- `-k, --api-key`: Notion API key (or use env var)
+- `--dry-run`: Preview without uploading
+- `--verbose`: Detailed output
+- `--help`: Show help information
 
-# 데이터베이스 속성 추가
-bun run deplink-db add-property files "New Field" select "Option1,Option2"
-```
+## Programmatic API
 
-## 📋 CLI 명령어 참조
+Use notion-markdown as a library in your Node.js projects:
 
-### 🎮 **Core CLI** (`deplink`)
+```javascript
+import { syncMarkdownToNotion, validateMarkdown, testNotionConnection } from 'notion-markdown';
 
-```bash
-# 기본 명령어
-deplink --help                    # 도움말
-deplink --version                 # 버전 확인
+// Test API connection
+const connectionResult = await testNotionConnection(apiKey);
+console.log(connectionResult.success ? '✅ Connected' : '❌ Failed');
 
-# 프로젝트 초기화
-deplink init --template basic     # 기본 설정
-deplink init --template full      # 전체 기능 설정
+// Validate a file
+const validation = await validateMarkdown({
+  markdownPath: 'document.md',
+  notionCompatibility: true,
+  notionApiKey: apiKey
+});
 
-# 파일 탐색 및 분석
-deplink explore enhanced          # 향상된 파일 탐색
-deplink explore --demo           # 데모 모드
-deplink analyze relationships     # 관계 분석
+// Upload markdown to Notion
+const result = await syncMarkdownToNotion({
+  markdownPath: 'document.md',
+  notionPageId: 'your-page-id',
+  notionApiKey: apiKey,
+  overwrite: true
+});
 
-# 의존성 수집
-deplink collect dependencies      # 의존성 수집
-deplink collect all              # 전체 수집
-
-# 워크스페이스 관리  
-deplink workspace status         # 상태 확인
-deplink workspace validate       # 설정 검증
-
-# 문서 시스템
-deplink docs view <file>         # 문서 보기
-deplink docs track              # 추적 상태
-deplink docs link <file> <id>   # 파일-페이지 연결
-
-# 개발자 도구
-deplink dev test --unit         # 단위 테스트
-deplink dev debug --logs        # 디버깅
-deplink dev export --json       # 데이터 내보내기
-```
-
-### 🗄️ **Database CLI** (`deplink-db`)
-
-```bash
-# 데이터베이스 관리
-deplink-db init                  # 스키마 기반 초기화
-deplink-db check                 # 연결 및 스키마 검증  
-deplink-db test                  # 기능 테스트
-deplink-db repair               # 🔧 자동 복구 (아카이브 감지/관계 속성 추가)
-deplink-db reset                 # 데이터베이스 재설정
-deplink-db restore              # 아카이브 복구 가이드
-
-# 속성 관리
-deplink-db add-property <db> <name> <type> [options]
-# 예시:
-deplink-db add-property files "Priority" select "High,Medium,Low"
-deplink-db add-property functions "Complexity" number
-
-# 자동 복구 옵션
-deplink-db repair --dry-run     # 시뮬레이션만 실행
-deplink-db repair -d files      # 특정 데이터베이스만 복구
-```
-
-### 🔧 **Package Scripts**
-
-```bash
-# 빌드 및 실행
-bun run build                    # 프로젝트 빌드
-bun run dev                      # 개발 모드 실행
-bun run start                    # 빌드된 앱 실행
-
-# 테스트 (48/48 tests ✅)
-bun run test                     # 전체 테스트
-bun run test:unit               # 단위 테스트 (도메인 엔티티 포함)
-bun run test:integration        # 통합 테스트
-bun run test:domain             # 도메인 계층 테스트
-
-# 데이터베이스 관리 (단축 명령어)
-bun run db:init                # 데이터베이스 초기화
-bun run db:check               # 연결 상태 확인
-bun run db:repair              # 🔧 자동 복구 (권장)
-bun run db:test                # 연결 테스트
-
-# 개발 도구
-bun run lint                    # 코드 린팅
-bun run type-check             # 타입 체크
-bun run format                 # 코드 포매팅
-```
-
-## 🏗️ Clean Architecture 설계
-
-### 📐 **아키텍처 계층**
-
-```
-📦 src/ (Clean Architecture)
-├── 🎮 cli/                    # CLI Interface Layer
-│   ├── commands/              # 15+ CLI 명령어 구현
-│   │   ├── init/             # 프로젝트 초기화
-│   │   ├── explore/          # 파일 탐색
-│   │   ├── collect/          # 의존성 수집
-│   │   ├── workspace/        # 워크스페이스 관리
-│   │   ├── docs/             # 문서 시스템
-│   │   ├── dev/              # 개발자 도구
-│   │   └── database.ts       # 데이터베이스 CLI
-│   └── main.ts               # CLI 진입점
-├── 🔧 domain/                 # Domain Layer (NEW v2.0)
-│   ├── entities/             # 핵심 비즈니스 엔티티
-│   │   ├── ProjectExploration.ts    # 프로젝트 탐색 로직 (22 tests ✅)
-│   │   └── DataCollectionRules.ts   # 데이터 수집 규칙 (26 tests ✅)
-│   ├── services/             # 도메인 서비스
-│   └── interfaces/           # 비즈니스 인터페이스
-├── 🏭 infrastructure/         # Infrastructure Layer
-│   ├── config/               # 설정 관리
-│   ├── database/             # SQLite 관리
-│   ├── filesystem/           # 파일시스템 연동
-│   ├── notion/               # Notion API 클라이언트
-│   └── git/                  # Git 통합
-├── 🔄 services/              # Service Layer
-│   ├── parsers/              # 다중 언어 파서
-│   │   ├── typescript/       # TS/JS 파싱
-│   │   ├── python/           # Python 파싱
-│   │   ├── go/               # Go 파싱
-│   │   └── rust/             # Rust 파싱
-│   ├── notion/               # Notion 서비스들
-│   ├── workflow/             # 워크플로우 관리
-│   └── analysis/             # 의존성 분석
-└── 🛠️ shared/                # Shared Layer
-    ├── types/                # 공통 타입 정의
-    └── utils/                # 유틸리티 함수
-```
-
-### ⚡ **성능 최적화**
-
-- **메모리 사용량**: ~50MB (기본), ~200MB (대형 프로젝트)
-- **처리 속도**: 프로젝트 스캔 < 5초 (1000개 파일)
-- **확장성**: 10,000개 파일 프로젝트 지원
-- **캐싱**: SQLite 기반 점진적 업데이트
-
-## 📊 파일 상태 시스템
-
-### 동기화 상태 관리
-
-- **`not_synced`**: 아직 Notion에 업로드되지 않은 파일
-- **`synced`**: Notion과 동기화된 상태
-- **`needs_update`**: 파일이 수정되어 업데이트 필요
-- **`error`**: 동기화 중 오류 발생
-
-### 로컬 인덱스 (.deplink-db.json)
-
-```json
-{
-  "projectPath": "/path/to/project",
-  "lastSync": "2024-01-15T10:30:00.000Z",
-  "files": {
-    "src/main.ts": {
-      "notionPageId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-      "lastModified": "2024-01-15T10:25:00.000Z",
-      "hash": "abc123de"
-    }
-  },
-  "dependencies": {
-    "src/main.ts": {
-      "imports": ["src/utils/helper.ts"],
-      "notionPageIds": ["f1e2d3c4-b5a6-9780-dcba-fe4321098765"]
-    }
-  }
+if (result.success) {
+  console.log(`✅ Uploaded ${result.blocksCreated} blocks`);
 }
 ```
 
-## 🎯 Git 통합 자동화
+## Testing
 
-### Pre-commit Hook 동작
-
-```bash
-# Git commit 실행 시 자동으로:
-🔍 Changed files detection
-📊 Sync status check  
-💡 Notification if sync needed
-✅ Commit proceeds
-```
-
-### Post-commit Hook (옵션)
-
-```bash 
-# 커밋 완료 후 자동으로:
-🚀 Auto-sync to Notion
-📈 Status update
-✅ Notification
-```
-
-### 설정 예시
+Run the test suite to verify functionality:
 
 ```bash
-# 개발 중 자동 감지만
-bun run workflow:setup
+# Run all tests
+npm test
 
-# 프로덕션 브랜치 자동 동기화  
-bun run workflow:setup --auto-sync
+# Run tests in watch mode
+npm run test:watch
+
+# Type checking
+npm run typecheck
 ```
 
-## 📊 모니터링 및 상태 확인
+### Manual Testing
 
-### 빠른 상태 확인
+Test with real Notion API:
 
 ```bash
-bun run workflow:status
-# 출력:
-# 🔍 Dependency Linker Status
-# ===========================
-# 📁 Files: 48 total, 42 synced, 6 need updates
-# 🔧 Config: ✅ Loaded  
-# 📊 Databases: files, functions, docs
-# 🎯 Git: 3 staged, 2 modified
-# 🔄 6 files need Notion sync
+# Test API connection
+NOTION_API_KEY=your_api_key npm run start test
+
+# Test file validation
+npm run start validate -f your-test-file.md
+
+# Test upload (dry run first)
+npm run start sync -f your-test-file.md -p your-page-id --dry-run
 ```
 
-### 상세 시스템 분석
+## Supported Markdown Features
+
+### ✅ Fully Supported
+- **Headers**: `# ## ###` (H1, H2, H3)
+- **Text formatting**: **bold**, *italic*, `inline code`
+- **Lists**: Unordered (`-`, `*`) and ordered (`1.`, `2.`)
+- **Links**: `[text](url)`
+- **Code blocks**: ```language with syntax highlighting
+- **Blockquotes**: `> quoted text`
+- **Horizontal rules**: `---`
+- **Paragraphs**: Regular text blocks
+
+### ⚠️ Partially Supported  
+- **Tables**: Converted to simple text format
+- **Images**: Converted to links (Notion API limitation)
+- **Strikethrough**: Converted to regular text
+
+### ❌ Not Supported
+- **Math equations**: `$$` blocks
+- **Footnotes**
+- **Definition lists**
+- **Custom HTML elements**
+
+## Project Structure
+
+```
+lib/notion-markdown/
+├── index.ts              # Main API exports
+├── cli/index.ts          # Command line interface
+├── models/              # TypeScript type definitions
+│   ├── api-config.ts    # Configuration types
+│   ├── markdown-file.ts # Markdown file model
+│   ├── notion-page.ts   # Notion page model
+│   └── notion-block.ts  # Notion block types
+├── services/            # Core business logic
+│   ├── file-reader.ts   # File system operations
+│   ├── markdown-parser.ts # Markdown parsing
+│   ├── notion-client.ts # Notion API client
+│   └── block-converter.ts # Markdown to Notion blocks
+├── sync/                # Synchronization logic
+│   ├── sync-engine.ts   # Main sync orchestrator
+│   └── validator.ts     # Pre-sync validation
+├── config/              # Configuration management
+│   └── config-loader.ts # Environment config loading
+└── utils/               # Utility functions
+    ├── logger.ts        # Structured logging
+    └── error-handler.ts # Error handling
+```
+
+## API Reference
+
+### Core Functions
+
+#### `syncMarkdownToNotion(options)`
+
+Upload markdown content to a Notion page using the real Notion API.
+
+**Parameters:**
+- `options.markdownPath` (string, optional): Path to markdown file
+- `options.markdownContent` (string, optional): Inline markdown content
+- `options.notionPageId` (string, required): Target Notion page ID
+- `options.notionApiKey` (string, required): Notion API key
+- `options.overwrite` (boolean, default: true): Overwrite existing page content
+- `options.dryRun` (boolean, default: false): Preview mode without uploading
+- `options.validateBeforeSync` (boolean, default: true): Validate before upload
+
+**Returns:** `Promise<SyncResult>`
+
+```typescript
+interface SyncResult {
+  success: boolean;
+  notionPageId?: string;
+  blocksCreated: number;
+  blocksUpdated: number;
+  blocksSkipped: number;
+  metadata: {
+    syncDuration: number;
+    originalFile: string;
+  };
+  syncedAt: Date;
+  error?: string;
+}
+```
+
+#### `validateMarkdown(options)`
+
+Validate markdown content and check Notion API connectivity.
+
+**Parameters:**
+- `options.markdownPath` (string, optional): Path to markdown file
+- `options.markdownContent` (string, optional): Inline markdown content
+- `options.notionApiKey` (string, optional): API key for Notion validation
+- `options.strictMarkdown` (boolean, default: false): Enable strict parsing
+- `options.notionCompatibility` (boolean, default: false): Check Notion compatibility
+
+**Returns:** `Promise<ValidationResult>`
+
+#### `testNotionConnection(apiKey)`
+
+Test connectivity to the Notion API.
+
+**Parameters:**
+- `apiKey` (string, required): Notion API key to test
+
+**Returns:** `Promise<ConnectionTestResult>`
+
+### Advanced Usage
+
+```javascript
+import { createSyncEngine, createValidator, createConfig } from 'notion-markdown';
+
+// Create configured instances
+const config = createConfig();
+const syncEngine = createSyncEngine('your-api-key');
+const validator = createValidator('your-api-key');
+
+// Advanced sync with custom configuration
+const result = await syncEngine.sync({
+  markdownPath: 'document.md',
+  notionPageId: 'page-id',
+  config,
+  options: {
+    overwriteExisting: false,
+    validateBeforeSync: true,
+    dryRun: false
+  }
+});
+```
+
+## Configuration
+
+### Environment Variables
+
+The following environment variables can be used to configure the tool:
+
+```env
+# Required
+NOTION_API_KEY=secret_your_integration_token_here
+
+# Optional defaults
+NOTION_DEFAULT_PAGE_ID=your-default-page-id
+NOTION_LOG_LEVEL=info
+NOTION_VERBOSE=false
+NOTION_DEBUG=false
+```
+
+### Configuration Files
+
+You can also use a `.env` file in your project root for configuration:
+
+```env
+# .env file
+NOTION_API_KEY=secret_your_integration_token_here
+NOTION_DEFAULT_PAGE_ID=abc123def456ghi789
+```
+
+### Programmatic Configuration
+
+```typescript
+import { createConfig, createSyncEngine } from 'notion-markdown';
+
+// Load configuration from environment
+const config = createConfig();
+
+// Or create with explicit values
+const syncEngine = createSyncEngine('your-api-key');
+
+// Custom configuration for advanced usage
+import { APIConfig, SyncEngine } from 'notion-markdown';
+
+const customConfig = APIConfig.fromEnvironment();
+customConfig.setNotionApiKey('your-api-key');
+
+const engine = new SyncEngine(customConfig);
+```
+
+## Error Handling
+
+The library provides clear error messages and helpful suggestions:
 
 ```bash
-bun run workflow:inspect
-# 출력:
-# 🔬 Detailed System Inspection
-# =============================
-# 
-# 📁 File Status:
-#    Total: 48
-#    Synced: 42  
-#    Need Update: 6
-#    Not Synced: 0
-#    Errors: 0
-#
-# 🎯 Git Status:
-#    Staged: 3 files
-#    Modified: 2 files  
-#    Needs Sync: 6 files
+❌ Sync failed: Invalid page ID format
+
+💡 Suggestions:
+  1. Verify the page ID is correct (32 characters, no dashes)
+  2. Ensure the integration has access to the page
+  3. Check that the page exists and is accessible
+
+🔍 Details:
+  File: document.md
+  Page ID: invalid-id
+  Code: INVALID_PAGE_ID
 ```
 
-## 🔧 고급 설정
+Common error scenarios:
+- **Invalid API Key**: Check your integration token
+- **Page Access**: Ensure integration is connected to the page
+- **File Not Found**: Verify the markdown file path
+- **Parse Errors**: Check markdown syntax and formatting
 
-### 환경별 설정
+## Development
+
+### Getting Started
 
 ```bash
-# 개발 환경 설정
-bun run setup:env
+# Clone and install dependencies
+git clone <repository-url>
+cd notion-markdown
+npm install
 
-# 설정 확인
-bun run config:show
+# Build the project
+npm run build
+
+# Run in development mode
+npm run dev
 ```
 
-### 성능 최적화
+### Testing
 
 ```bash
-# 환경 변수로 성능 튜닝
-export BATCH_SIZE=50              # 배치 크기
-export CONCURRENT_OPERATIONS=10   # 동시 작업 수
-export MAX_CACHE_SIZE=10000      # 캐시 크기
+# Run all tests
+npm test
 
-# 저사양 시스템
-export BATCH_SIZE=10
-export CONCURRENT_OPERATIONS=3
+# Run tests in watch mode for development
+npm run test:watch
 
-# 고성능 시스템  
-export BATCH_SIZE=100
-export CONCURRENT_OPERATIONS=20
+# Type checking only
+npm run typecheck
 ```
 
-## 🚨 문제 해결
+### Contributing
 
-### 일반적인 문제
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature/my-feature`
+3. Make your changes and add tests
+4. Run tests and type checking: `npm test && npm run typecheck`
+5. Commit your changes: `git commit -am 'Add my feature'`
+6. Push to the branch: `git push origin feature/my-feature`
+7. Create a Pull Request
+
+## Examples
+
+### 📤 Upload Demos
+
+#### Basic File Upload
 
 ```bash
-# 동기화 상태 리셋
-rm .deplink-db.json
-bun run workflow:sync
-
-# Git 훅 재설치
-bun run workflow:setup
-
-# Notion 연결 테스트
-bun run workflow:status
+# Upload a README file to a Notion page
+npm run start sync -f README.md -p your-page-id
 ```
 
-### 마이그레이션 (기존 Tracking ID에서)
+#### Database Upload with Frontmatter
 
 ```bash
-# 1. 기존 tracking ID 제거
-bun clean-all-ids.js --preview    # 미리보기
-bun clean-all-ids.js              # 실제 제거
+# Create a markdown file with frontmatter
+cat > example.md << 'EOF'
+---
+title: "Project Status Report"
+status: "In Progress"
+priority: "High"
+due_date: "2025-12-31"
+tags: ["urgent", "project"]
+completed: false
+---
 
-# 2. 새 시스템으로 동기화
-bun run workflow:sync
+# Project Status Report
 
-# 3. Git 통합 설정
-bun run workflow:setup
+## Overview
+This project is progressing well with the following updates:
+
+- ✅ Phase 1 completed
+- 🔄 Phase 2 in progress
+- 📅 Phase 3 scheduled
+
+## Next Steps
+1. Complete testing phase
+2. Deploy to staging
+3. User acceptance testing
+EOF
+
+# Upload to database with property mapping
+npm run start upload-to-database -f example.md -d database-id
 ```
 
-## 📚 주요 차이점 (기존 시스템과 비교)
+### 📥 Download & Sync Demos
 
-### ✅ 새로운 시스템 (권장)
+#### Round-trip Upload/Download
 
-- **Notion Page ID 기반**: 안정적이고 네이티브한 식별자
-- **파일 무수정**: 파일에 주석을 추가하지 않아 깔끔함
-- **자동 Git 통합**: 변경 감지 및 자동화
-- **빠른 상태 추적**: 로컬 인덱스로 즉시 상태 파악
+```javascript
+import {
+  syncMarkdownToNotion,
+  DatabaseService,
+  PropertyTypeMapper
+} from 'notion-markdown';
 
-### ❌ 기존 시스템 (deprecated)
+// Upload to database demo
+async function uploadToDatabase() {
+  const databaseService = new DatabaseService({
+    apiKey: process.env.NOTION_API_KEY
+  });
 
-- **Tracking ID 주석**: 파일에 `// Notion ID : DL-xxx` 주석 추가
-- **수동 관리**: 개발자가 직접 ID 관리 필요
-- **복잡한 정리**: ID 정리 시 여러 스크립트 필요
+  // Create markdown with Korean properties
+  const markdownContent = `---
+이름: "한국어 프로젝트"
+상태: "진행중"
+우선순위: "높음"
+완료여부: false
+---
 
-## 📚 문서
+# 한국어 프로젝트 문서
 
-### 핵심 가이드
+이것은 한국어 속성을 가진 프로젝트 문서입니다.
 
-- **[스키마 시스템 가이드](./SCHEMA_GUIDE.md)** - JSON 스키마로 Notion 데이터베이스 자동 생성
-- **[설정 가이드](./CONFIG_GUIDE.md)** - 환경별 설정 및 API 키 관리
-- **[워크플로우 가이드](./WORKFLOW_GUIDE.md)** - Git 통합 및 자동화 설정
+## 주요 기능
+- 다국어 속성 지원
+- 자동 타입 매핑
+- 검증 및 오류 처리
+`;
 
-### 고급 기능
+  const result = await databaseService.uploadMarkdownToDatabase({
+    databaseId: 'your-database-id',
+    markdownContent,
+    filename: 'korean-project.md'
+  });
 
-- **[양방향 관계 설정](./SCHEMA_GUIDE.md#양방향-관계)** - 파일 간 의존성 관계 자동 관리
-- **[CLI 명령어 참조](./CLI_REFERENCE.md)** - 모든 명령어 상세 설명
-- **[문제 해결 가이드](./TROUBLESHOOTING.md)** - 일반적인 문제와 해결책
+  console.log('📤 Upload Result:', {
+    success: result.success,
+    pageId: result.page?.id,
+    properties: result.page?.properties
+  });
+}
 
-### 아키텍처
+// Download and validate demo
+async function downloadAndValidate() {
+  const databaseService = new DatabaseService({
+    apiKey: process.env.NOTION_API_KEY
+  });
 
-- **[시스템 아키텍처](./docs/DOMAIN_ENTITIES_GUIDE.md#clean-architecture-principles)** - 전체 시스템 구조와 설계 원칙
-- **[API 문서](./API_DOCS.md)** - 내부 API 및 확장 포인트
+  // Get database schema
+  const schemaResult = await databaseService.getDatabaseSchema('database-id');
 
-## 🤝 기여하기
+  if (schemaResult.success) {
+    console.log('📥 Database Schema:', {
+      title: schemaResult.data.title,
+      properties: schemaResult.data.getProperties().map(p => ({
+        name: p.name,
+        type: p.type
+      }))
+    });
+  }
 
-프로젝트 개선에 참여해주세요!
+  // Validate frontmatter against schema
+  const frontmatter = {
+    '이름': '테스트 프로젝트',
+    '상태': '완료',
+    '우선순위': '중간'
+  };
 
-1. Fork the project
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)  
-3. Test your changes (`bun run workflow:sync:dry`)
-4. Commit your changes (`git commit -m 'Add amazing feature'`)
-5. Push to the branch (`git push origin feature/amazing-feature`)
-6. Open a Pull Request
+  const mappings = PropertyTypeMapper.mapPropertiesFromFrontmatter(
+    frontmatter,
+    schemaResult.data
+  );
 
-## 📄 라이선스
+  console.log('🔍 Property Mappings:', mappings);
+}
 
-이 프로젝트는 MIT 라이선스 하에 배포됩니다. 자세한 내용은 [LICENSE](LICENSE) 파일을 참조하세요.
+// Run demos
+uploadToDatabase().then(() => downloadAndValidate());
+```
+
+### Batch Processing
+
+```javascript
+import { syncMarkdownToNotion, DatabaseService } from 'notion-markdown';
+
+// Batch upload multiple files
+async function batchUpload() {
+  const files = [
+    { path: 'docs/api.md', pageId: 'api-page-id' },
+    { path: 'docs/guide.md', pageId: 'guide-page-id' },
+    { path: 'docs/faq.md', pageId: 'faq-page-id' }
+  ];
+
+  const results = await Promise.all(
+    files.map(async ({ path, pageId }) => {
+      try {
+        const result = await syncMarkdownToNotion({
+          markdownPath: path,
+          notionPageId: pageId,
+          notionApiKey: process.env.NOTION_API_KEY
+        });
+        return { path, success: true, blocks: result.blocksCreated };
+      } catch (error) {
+        return { path, success: false, error: error.message };
+      }
+    })
+  );
+
+  const successful = results.filter(r => r.success);
+  console.log(`📤 Uploaded ${successful.length}/${results.length} files`);
+
+  results.forEach(result => {
+    if (result.success) {
+      console.log(`  ✅ ${result.path} - ${result.blocks} blocks`);
+    } else {
+      console.log(`  ❌ ${result.path} - ${result.error}`);
+    }
+  });
+}
+
+// Batch database upload with different property mappings
+async function batchDatabaseUpload() {
+  const databaseService = new DatabaseService({
+    apiKey: process.env.NOTION_API_KEY
+  });
+
+  const documents = [
+    {
+      content: `---
+title: "API Documentation"
+category: "Development"
+priority: "High"
+---
+# API Documentation
+...`,
+      filename: 'api-docs.md'
+    },
+    {
+      content: `---
+title: "User Guide"
+category: "Documentation"
+priority: "Medium"
+---
+# User Guide
+...`,
+      filename: 'user-guide.md'
+    }
+  ];
+
+  for (const doc of documents) {
+    const result = await databaseService.uploadMarkdownToDatabase({
+      databaseId: 'your-database-id',
+      markdownContent: doc.content,
+      filename: doc.filename
+    });
+
+    console.log(`📄 ${doc.filename}:`, {
+      success: result.success,
+      pageId: result.page?.id,
+      errors: result.validationErrors.getAllErrors()
+    });
+  }
+}
+
+batchUpload().then(() => batchDatabaseUpload());
+```
+
+### Custom Validation
+
+```javascript
+import { validateMarkdown, DatabaseService, PropertyTypeMapper } from 'notion-markdown';
+
+// Validate file before upload
+async function validateBeforeUpload() {
+  const result = await validateMarkdown({
+    markdownPath: 'document.md',
+    strictMarkdown: true,
+    notionCompatibility: true,
+    notionApiKey: process.env.NOTION_API_KEY
+  });
+
+  if (!result.isValid) {
+    console.error('❌ Validation errors:', result.errors);
+    return false;
+  }
+
+  console.log('✅ Markdown validation passed');
+  return true;
+}
+
+// Validate database properties
+async function validateDatabaseProperties() {
+  const databaseService = new DatabaseService({
+    apiKey: process.env.NOTION_API_KEY
+  });
+
+  // Get schema
+  const schemaResult = await databaseService.getDatabaseSchema('database-id');
+  if (!schemaResult.success) {
+    console.error('❌ Schema fetch failed:', schemaResult.error);
+    return;
+  }
+
+  // Test property mappings
+  const testFrontmatter = {
+    'title': 'Test Document',
+    'status': 'Draft',
+    'priority': 'Low',
+    'due_date': '2025-06-01',
+    'tags': ['test', 'validation'],
+    'completed': false
+  };
+
+  const mappings = PropertyTypeMapper.mapPropertiesFromFrontmatter(
+    testFrontmatter,
+    schemaResult.data
+  );
+
+  console.log('🔍 Property Validation Results:');
+  Object.entries(mappings).forEach(([key, result]) => {
+    if (result.success) {
+      console.log(`  ✅ ${key}: ${result.propertyValue?.getValue()}`);
+    } else {
+      console.log(`  ❌ ${key}: ${result.error}`);
+    }
+
+    if (result.warnings?.length) {
+      result.warnings.forEach(warning => {
+        console.log(`  ⚠️  ${key}: ${warning}`);
+      });
+    }
+  });
+}
+
+// Run validation demos
+validateBeforeUpload()
+  .then(valid => valid && validateDatabaseProperties());
+```
+
+### Real-time Monitoring Demo
+
+```javascript
+import { DatabaseService } from 'notion-markdown';
+
+// Monitor upload progress
+async function monitorUpload() {
+  const databaseService = new DatabaseService({
+    apiKey: process.env.NOTION_API_KEY,
+    enableLogging: true
+  });
+
+  const markdownContent = `---
+title: "Live Upload Demo"
+status: "Processing"
+created_at: "${new Date().toISOString()}"
+---
+
+# Live Upload Demonstration
+
+This document demonstrates real-time upload monitoring.
+
+## Progress
+- [x] Document created
+- [x] Properties validated
+- [ ] Upload in progress
+- [ ] Upload completed
+`;
+
+  console.log('🚀 Starting monitored upload...');
+
+  try {
+    const result = await databaseService.uploadMarkdownToDatabase({
+      databaseId: 'your-database-id',
+      markdownContent,
+      filename: 'live-demo.md',
+      validateOnly: false
+    });
+
+    if (result.success) {
+      console.log('✅ Upload completed successfully!');
+      console.log(`📄 Page ID: ${result.page?.id}`);
+      console.log(`🔗 Page URL: https://notion.so/${result.page?.id?.replace(/-/g, '')}`);
+    } else {
+      console.error('❌ Upload failed:', result.validationErrors.getAllErrors());
+    }
+  } catch (error) {
+    console.error('💥 Upload error:', error.message);
+  }
+}
+
+monitorUpload();
+```
+
+## Troubleshooting
+
+### Common Issues
+
+**"Invalid API key"**
+- Verify your integration token from [Notion Developers](https://www.notion.so/my-integrations)
+- Check that NOTION_API_KEY environment variable is set correctly
+- Ensure the token starts with `secret_`
+
+**"Page not found" or "Access denied"**
+- Make sure the integration is connected to the target page
+- In Notion, go to page → Share → Add connection → Select your integration
+- Verify the page ID is correct (32 character string)
+
+**"File not found"**
+- Check the file path is correct and accessible
+- Ensure the file has `.md` extension
+- Verify file permissions allow reading
+
+**"Markdown parsing errors"**
+- Check markdown syntax is valid
+- Use `npm run start validate -f your-file.md` to identify issues
+- Ensure proper heading structure (start with #)
+
+## License
+
+MIT License - see [LICENSE](LICENSE) for details.
+
+## Support
+
+- 🐛 **Issues**: Report bugs and request features
+- 💬 **Questions**: Ask questions about usage and integration
+- 📖 **Documentation**: This README covers all core functionality
 
 ---
 
-🔄 **Clean Architecture**: 도메인 주도 설계로 유지보수성 극대화  
-🧪 **완전 테스트**: 48/48 테스트 통과로 안정성 보장  
-🛡️ **보안 강화**: 자동 민감정보 필터링 및 개인정보 보호  
-⚡ **지능형 최적화**: 프로젝트 규모별 적응형 처리 전략
-
-## 💻 개발 환경 요구사항
-
-- **Node.js**: 18+ (권장: Bun 런타임)
-- **OS**: macOS, Linux, Windows WSL
-- **Notion API**: Integration 설정 필요
-- **Git**: 버전 관리 (선택사항)
-
-## 📚 문서화
-
-### 🎯 **시작하기**
-- **[빠른 시작](./QUICK_START.md)** - 5분 내 설정 및 실행
-- **[Notion 설정](./NOTION_SETUP.md)** - Notion API 통합 가이드
-- **[설정 가이드](./docs/CONFIG-GUIDE.md)** - 환경별 설정 방법
-
-### 🏗️ **아키텍처 & 개발**
-- **[Clean Architecture 가이드](./docs/CLEAN_ARCHITECTURE_GUIDE.md)** - 시스템 설계 원칙
-- **[도메인 엔티티 가이드](./docs/DOMAIN_ENTITIES_GUIDE.md)** - 비즈니스 로직 및 도메인 모델 ⭐ **NEW**
-- **[API 문서](./docs/API_DOCUMENTATION.md)** - 내부 API 및 확장 포인트
-- **[개발자 가이드](./docs/DEVELOPER-GUIDE.md)** - 기여 및 개발 가이드
-
-### 📖 **전체 문서 목록**
-모든 문서는 [**docs/README.md**](./docs/README.md)에서 확인할 수 있습니다.
-
----
-
-**🔗 Version 2.0 - Clean Architecture 완성**  
-도메인 엔티티 구현 완료로 TypeScript/JavaScript 프로젝트를 Notion과 안전하게 동기화하는 차세대 개발 도구
+**notion-markdown** - Simple, reliable markdown-to-Notion synchronization

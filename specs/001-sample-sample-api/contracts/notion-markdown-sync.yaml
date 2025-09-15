@@ -1,0 +1,278 @@
+openapi: 3.0.3
+info:
+  title: Notion Markdown Sync Library
+  description: Simplified library for syncing markdown files to Notion pages
+  version: 0.0.1
+
+components:
+  schemas:
+    MarkdownFile:
+      type: object
+      required:
+        - filePath
+        - content
+      properties:
+        filePath:
+          type: string
+          description: Absolute path to the markdown file
+          example: "/path/to/document.md"
+        content:
+          type: string
+          description: Raw markdown content
+          example: "# Header\n\nParagraph content"
+        encoding:
+          type: string
+          default: "utf-8"
+          description: File encoding
+        size:
+          type: number
+          description: File size in bytes
+        lastModified:
+          type: string
+          format: date-time
+          description: File modification timestamp
+
+    NotionPage:
+      type: object
+      required:
+        - pageId
+      properties:
+        pageId:
+          type: string
+          pattern: '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$'
+          description: Notion page UUID
+          example: "12345678-1234-1234-1234-123456789abc"
+        title:
+          type: string
+          description: Optional page title for validation
+        workspace:
+          type: string
+          description: Optional workspace identifier
+
+    NotionBlock:
+      type: object
+      required:
+        - type
+        - content
+      properties:
+        type:
+          type: string
+          enum:
+            - paragraph
+            - heading_1
+            - heading_2
+            - heading_3
+            - bulleted_list_item
+            - numbered_list_item
+            - code
+            - quote
+            - divider
+            - image
+          description: Block type
+        content:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                $ref: '#/components/schemas/RichText'
+          description: Block content
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotionBlock'
+          description: Child blocks for nested structures
+        properties:
+          type: object
+          description: Block-specific properties
+
+    RichText:
+      type: object
+      required:
+        - type
+        - text
+      properties:
+        type:
+          type: string
+          enum: [text]
+        text:
+          type: object
+          required:
+            - content
+          properties:
+            content:
+              type: string
+            link:
+              type: object
+              properties:
+                url:
+                  type: string
+                  format: uri
+
+    SyncRequest:
+      type: object
+      required:
+        - filePath
+        - pageId
+      properties:
+        filePath:
+          type: string
+          description: Path to markdown file
+          example: "/Users/john/documents/readme.md"
+        pageId:
+          type: string
+          pattern: '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$'
+          description: Target Notion page ID
+          example: "12345678-1234-1234-1234-123456789abc"
+        options:
+          $ref: '#/components/schemas/SyncOptions'
+
+    SyncOptions:
+      type: object
+      properties:
+        overwrite:
+          type: boolean
+          default: true
+          description: Whether to overwrite existing page content
+        validateOnly:
+          type: boolean
+          default: false
+          description: Only validate without uploading
+        timeout:
+          type: number
+          default: 30000
+          description: Request timeout in milliseconds
+
+    SyncResponse:
+      type: object
+      required:
+        - success
+        - pageId
+      properties:
+        success:
+          type: boolean
+          description: Whether sync was successful
+        pageId:
+          type: string
+          description: Target Notion page ID
+        blocksCreated:
+          type: number
+          description: Number of blocks created
+        url:
+          type: string
+          format: uri
+          description: URL to the updated Notion page
+        error:
+          $ref: '#/components/schemas/ErrorResponse'
+
+    ErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          enum:
+            - FILE_NOT_FOUND
+            - FILE_NOT_READABLE
+            - FILE_TOO_LARGE
+            - INVALID_PAGE_ID
+            - PAGE_NOT_FOUND
+            - INSUFFICIENT_PERMISSIONS
+            - API_RATE_LIMIT
+            - API_UNAUTHORIZED
+            - INVALID_MARKDOWN
+            - CONVERSION_FAILED
+          description: Error code
+        message:
+          type: string
+          description: Human-readable error message
+        details:
+          type: object
+          description: Additional error context
+
+paths:
+  /sync:
+    post:
+      summary: Sync markdown file to Notion page
+      description: Upload markdown file content to a specified Notion page
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncRequest'
+      responses:
+        '200':
+          description: Sync completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncResponse'
+        '400':
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized - invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found - file or page not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /validate:
+    post:
+      summary: Validate sync parameters without uploading
+      description: Validate file and page access without performing actual sync
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncRequest'
+      responses:
+        '200':
+          description: Validation successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valid:
+                    type: boolean
+                  fileInfo:
+                    $ref: '#/components/schemas/MarkdownFile'
+                  pageInfo:
+                    $ref: '#/components/schemas/NotionPage'
+        '400':
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'

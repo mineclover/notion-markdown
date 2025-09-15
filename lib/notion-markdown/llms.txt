@@ -1,0 +1,284 @@
+# notion-markdown Library - AI Context Documentation
+
+## Overview
+
+The notion-markdown library is a TypeScript-based solution for uploading markdown files to Notion pages. Built with clean architecture principles, it provides both programmatic APIs and CLI tools for seamless markdown-to-Notion synchronization.
+
+## Core Purpose
+
+- **Primary Function**: Convert and upload markdown content to Notion pages or databases
+- **Design Philosophy**: Clean architecture with separation of concerns, comprehensive validation, and error handling
+- **Target Users**: Developers integrating Notion uploads into applications, CLI users for direct file uploads
+- **Architecture**: Modular design with entities, services, and sync orchestration
+
+## Library Structure
+
+### Main Entry Points
+- **Main Module**: `lib/notion-markdown/index.ts` - Primary API exports and backward compatibility
+- **CLI Interface**: `lib/notion-markdown/cli/index.ts` - Command-line tool for direct usage
+- **Package**: npm package with TypeScript support, ESM modules
+
+### Core Architecture Layers
+
+#### 1. Domain Models (`models/`)
+- **MarkdownFile**: Entity representing markdown content with metadata and validation
+- **NotionPage**: Entity representing Notion page with sync status tracking  
+- **NotionBlock**: Notion block structure representation
+- **ConversionMapping**: Mapping between markdown elements and Notion blocks
+- **APIConfig**: Configuration management with validation
+
+#### 2. Services (`services/`)
+- **FileReaderService**: File system operations and content reading
+- **MarkdownParserService**: Markdown parsing using marked.js library
+- **NotionClientService**: Notion API integration wrapper
+- **BlockConverterService**: Markdown-to-Notion block conversion logic
+
+#### 3. Sync Engine (`sync/`)
+- **SyncEngine**: Core orchestration logic for upload operations
+- **Validator**: Comprehensive validation for content and configuration
+
+#### 4. Infrastructure (`config/`, `utils/`)
+- **ConfigLoader**: Configuration loading from files and environment
+- **Logger**: Structured logging with multiple levels
+- **ErrorHandler**: Centralized error processing and formatting
+
+## Key Interfaces & Types
+
+### Sync Operations
+```typescript
+interface SyncRequest {
+  markdownPath?: string;        // File path input
+  markdownContent?: string;     // Direct content input  
+  markdownFile?: MarkdownFile;  // Pre-loaded file object
+  notionPageId?: string;        // Target page ID
+  notionDatabaseId?: string;    // Target database ID
+  config?: APIConfig;           // Configuration override
+  options?: SyncOptions;        // Sync behavior options
+}
+
+interface SyncResult {
+  success: boolean;
+  notionPageId?: string;
+  blocksCreated: number;
+  blocksUpdated: number;
+  blocksSkipped: number;
+  metadata: SyncMetadata;
+  syncedAt: Date;
+  error?: string;
+  warnings: string[];
+}
+```
+
+### Validation System
+```typescript
+interface ValidationOptions {
+  markdownPath?: string;
+  markdownContent?: string;
+  requireTitle?: boolean;
+  maxFileSize?: number;
+  strictMarkdown?: boolean;
+  notionCompatibility?: boolean;
+  notionApiKey?: string;
+  notionPageId?: string;
+}
+
+interface ValidationResult {
+  isValid: boolean;
+  validatedAt: Date;
+  warnings: string[];
+  errors: string[];
+}
+```
+
+## Main API Functions
+
+### High-Level API
+```typescript
+// Primary sync function
+syncMarkdownToNotion(options: SyncOptionsLegacy): Promise<SyncResultLegacy>
+
+// Validation without sync
+validateMarkdown(options: ValidationOptions): Promise<ValidationResultLegacy>
+
+// Connection testing
+testNotionConnection(apiKey: string): Promise<ConnectionTestResult>
+
+// Factory functions
+createSyncEngine(apiKey: string): SyncEngine
+createValidator(apiKey: string): Validator
+createConfig(): APIConfig
+```
+
+### Contract API (Test Compatibility)
+```typescript
+// Simplified sync interface
+sync(request: SyncRequestContract): Promise<SyncResponseContract>
+
+// Simplified validation interface  
+validate(request: ValidateRequestContract): Promise<ValidateResponseContract>
+```
+
+## Usage Patterns
+
+### Programmatic Usage
+```typescript
+import { syncMarkdownToNotion, validateMarkdown, createSyncEngine } from 'notion-markdown';
+
+// Simple sync
+const result = await syncMarkdownToNotion({
+  markdownPath: './document.md',
+  notionPageId: 'page-id',
+  notionApiKey: 'api-key'
+});
+
+// Advanced usage with SyncEngine
+const engine = createSyncEngine('api-key');
+const syncResult = await engine.sync({
+  markdownPath: './document.md',
+  notionPageId: 'page-id',
+  options: { dryRun: true, validateBeforeSync: true }
+});
+```
+
+### CLI Usage
+```bash
+# Sync file to page
+notion-markdown sync --file document.md --page-id abc123 --api-key xyz
+
+# Validate markdown
+notion-markdown validate --file document.md --strict
+
+# Test connection
+notion-markdown test --api-key xyz
+```
+
+## Configuration Management
+
+### Environment Variables
+- `NOTION_API_KEY`: Notion integration token
+- `NOTION_API_VERSION`: API version (default: 2022-06-28)
+- `LOG_LEVEL`: Logging level (error/warn/info/debug)
+
+### Configuration Sources
+1. Environment variables
+2. Configuration files (JSON/YAML)
+3. Command-line arguments
+4. Programmatic overrides
+
+### Validation Rules
+- API key format validation
+- File size limits (configurable)
+- Markdown syntax validation
+- Notion compatibility checks
+
+## Error Handling Strategy
+
+### Error Categories
+1. **Configuration Errors**: Invalid API keys, missing configuration
+2. **File System Errors**: File not found, permission issues
+3. **Parsing Errors**: Invalid markdown syntax
+4. **Notion API Errors**: Rate limits, authentication, permission issues
+5. **Conversion Errors**: Unsupported markdown features
+
+### Error Response Structure
+```typescript
+interface ErrorResponse {
+  success: false;
+  error: string;           // Human-readable message
+  code?: string;          // Error code for programmatic handling
+  details?: any;          // Additional error context
+  timestamp: Date;        // Error occurrence time
+}
+```
+
+## Validation & Quality Assurance
+
+### Content Validation
+- Markdown syntax validation using marked.js
+- Notion compatibility checks
+- File size and structure validation
+- Title extraction and validation
+
+### Configuration Validation
+- API key format verification
+- Required field presence checks
+- Option compatibility validation
+- Connection testing
+
+### Upload Verification
+- Block count verification
+- Content hash tracking for change detection
+- Sync status tracking
+- Rollback capability preparation
+
+## Testing & Development
+
+### Test Structure
+- Unit tests for all services and models
+- Integration tests for API interactions
+- Contract tests for backward compatibility
+- End-to-end CLI testing
+
+### Development Workflow
+```bash
+npm run build      # TypeScript compilation
+npm run dev        # Watch mode development
+npm run test       # Unit test execution
+npm run typecheck  # Type validation
+```
+
+## Dependencies & Technology Stack
+
+### Core Dependencies
+- `@notionhq/client`: Official Notion API client
+- `marked`: Markdown parsing library
+- `dotenv`: Environment variable management
+
+### Development Dependencies
+- `typescript`: Type system and compilation
+- `vitest`: Testing framework
+- `@types/node`: Node.js type definitions
+
+## Architecture Benefits
+
+### Clean Architecture
+- **Separation of Concerns**: Clear boundaries between domains, services, and infrastructure
+- **Dependency Inversion**: High-level modules don't depend on low-level modules
+- **Single Responsibility**: Each class/module has one reason to change
+- **Testability**: Isolated components enable comprehensive testing
+
+### Error Resilience
+- **Graceful Degradation**: Partial failures don't break entire operations
+- **Comprehensive Validation**: Multiple validation layers prevent data corruption
+- **Detailed Logging**: Structured logs aid in debugging and monitoring
+- **Recovery Mechanisms**: Retry logic and backup strategies
+
+### Extensibility
+- **Plugin Architecture**: Easy to add new markdown features or Notion block types
+- **Configuration System**: Flexible behavior modification without code changes
+- **API Layering**: Multiple abstraction levels for different use cases
+- **Backward Compatibility**: Legacy API support for smooth transitions
+
+## Common Use Cases
+
+1. **Documentation Publishing**: Convert documentation repositories to Notion knowledge bases
+2. **Blog Content Management**: Sync blog posts from markdown to Notion CMS
+3. **Project Documentation**: Upload project READMEs and docs to Notion workspaces
+4. **Content Migration**: Bulk transfer existing markdown content to Notion
+5. **Automated Workflows**: CI/CD integration for documentation updates
+6. **Development Workflows**: Sync code documentation to team Notion pages
+
+## AI Assistant Guidance
+
+When working with this codebase:
+
+1. **Respect Architecture**: Maintain clean separation between entities, services, and infrastructure
+2. **Follow Validation Patterns**: Always validate inputs at service boundaries
+3. **Handle Errors Gracefully**: Use the ErrorHandler utility for consistent error processing
+4. **Maintain Backward Compatibility**: Preserve existing API contracts when making changes
+5. **Test Thoroughly**: Add tests for new functionality and regression prevention
+6. **Document Changes**: Update both code comments and this llms.txt file
+7. **Consider Configuration**: Make new features configurable rather than hardcoded
+8. **Log Appropriately**: Use the Logger utility for debugging and monitoring
+
+The codebase prioritizes reliability, maintainability, and user experience over clever optimizations. Always consider the impact on existing users when making modifications.

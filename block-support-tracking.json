@@ -1,0 +1,27 @@
+{
+  "timestamp": "2025-09-14T23:05:02.012Z",
+  "pageId": "26e48583-7460-81a7-82df-ef08c37a7a01",
+  "totalBlocks": 15,
+  "supportedBlocks": 15,
+  "conversionRate": 100,
+  "supportedTypes": [
+    "bulleted_list_item",
+    "callout",
+    "code",
+    "divider",
+    "heading_1",
+    "heading_2",
+    "heading_3",
+    "numbered_list_item",
+    "paragraph",
+    "quote",
+    "to_do"
+  ],
+  "unsupportedTypes": [],
+  "blockTypeDistribution": {
+    "heading_1": 1,
+    "paragraph": 2,
+    "heading_2": 3,
+    "bulleted_list_item": 9
+  }
+}

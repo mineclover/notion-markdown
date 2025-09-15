@@ -1,0 +1,365 @@
+openapi: 3.0.0
+info:
+  title: Database Upload API
+  description: API contracts for uploading markdown files to Notion databases
+  version: 1.0.0
+
+paths:
+  /database/upload:
+    post:
+      summary: Upload markdown file to Notion database
+      description: Parse frontmatter from markdown file and create page in specified database
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatabaseUploadRequest'
+      responses:
+        '200':
+          description: Successfully uploaded to database
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatabaseUploadResult'
+        '400':
+          description: Validation error or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Permission denied to access database
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Database not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /database/{databaseId}/schema:
+    get:
+      summary: Get database schema
+      description: Retrieve database schema including properties and types
+      parameters:
+        - name: databaseId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Notion database ID
+      responses:
+        '200':
+          description: Database schema retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatabaseSchema'
+        '403':
+          description: Permission denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Database not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /database/validate:
+    post:
+      summary: Validate markdown file against database schema
+      description: Validate frontmatter properties without uploading
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValidationRequest'
+      responses:
+        '200':
+          description: Validation results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResult'
+
+components:
+  schemas:
+    DatabaseUploadRequest:
+      type: object
+      required:
+        - databaseId
+        - markdownContent
+      properties:
+        databaseId:
+          type: string
+          description: Target Notion database ID
+          example: "26d48583746080d68428d0656175b5b8"
+        markdownContent:
+          type: string
+          description: Markdown content with frontmatter
+        markdownPath:
+          type: string
+          description: Optional file path for reference
+        options:
+          $ref: '#/components/schemas/DatabaseUploadOptions'
+        dryRun:
+          type: boolean
+          default: false
+          description: Preview mode - validate but don't upload
+
+    DatabaseUploadOptions:
+      type: object
+      properties:
+        validateProperties:
+          type: boolean
+          default: true
+          description: Enable property validation
+        createMissingProperties:
+          type: boolean
+          default: false
+          description: Auto-create missing properties
+        overwriteExisting:
+          type: boolean
+          default: false
+          description: Overwrite existing pages
+        propertyMappings:
+          type: object
+          additionalProperties:
+            type: string
+          description: Custom property name mappings
+
+    DatabaseUploadResult:
+      type: object
+      required:
+        - success
+        - databaseId
+      properties:
+        success:
+          type: boolean
+          description: Upload success status
+        pageId:
+          type: string
+          description: Created page ID (if successful)
+        databaseId:
+          type: string
+          description: Target database ID
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          description: Validation or upload errors
+        warnings:
+          type: array
+          items:
+            type: string
+          description: Non-fatal warnings
+        uploadedProperties:
+          type: array
+          items:
+            $ref: '#/components/schemas/PropertyValue'
+          description: Successfully uploaded properties
+        skippedProperties:
+          type: array
+          items:
+            type: string
+          description: Properties that were skipped
+
+    DatabaseSchema:
+      type: object
+      required:
+        - databaseId
+        - title
+        - properties
+      properties:
+        databaseId:
+          type: string
+          description: Database ID
+        title:
+          type: string
+          description: Database title
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/DatabaseProperty'
+          description: Available properties and their types
+        requiredProperties:
+          type: array
+          items:
+            type: string
+          description: Required property names
+        lastSynced:
+          type: string
+          format: date-time
+          description: When schema was last fetched
+
+    DatabaseProperty:
+      type: object
+      required:
+        - name
+        - type
+      properties:
+        name:
+          type: string
+          description: Property name
+        type:
+          $ref: '#/components/schemas/NotionPropertyType'
+        required:
+          type: boolean
+          default: false
+          description: Whether property is required
+        options:
+          type: array
+          items:
+            type: string
+          description: Available options for select/multi-select properties
+
+    NotionPropertyType:
+      type: string
+      enum:
+        - title
+        - rich_text
+        - number
+        - select
+        - multi_select
+        - date
+        - checkbox
+        - url
+        - email
+        - phone_number
+        - people
+        - files
+        - relation
+        - rollup
+        - created_time
+        - created_by
+        - last_edited_time
+        - last_edited_by
+
+    PropertyValue:
+      type: object
+      required:
+        - name
+        - value
+        - type
+        - isValid
+      properties:
+        name:
+          type: string
+          description: Property name from frontmatter
+        value:
+          description: Property value (typed based on property type)
+        type:
+          $ref: '#/components/schemas/NotionPropertyType'
+        isValid:
+          type: boolean
+          description: Validation status
+        errors:
+          type: array
+          items:
+            type: string
+          description: Validation error messages
+
+    ValidationRequest:
+      type: object
+      required:
+        - databaseId
+        - frontmatter
+      properties:
+        databaseId:
+          type: string
+          description: Target database ID
+        frontmatter:
+          type: object
+          description: Frontmatter data to validate
+        markdownContent:
+          type: string
+          description: Optional markdown content for context
+
+    ValidationResult:
+      type: object
+      required:
+        - isValid
+        - errors
+        - warnings
+      properties:
+        isValid:
+          type: boolean
+          description: Overall validation status
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          description: Validation errors
+        warnings:
+          type: array
+          items:
+            type: string
+          description: Non-fatal warnings
+        validatedProperties:
+          type: array
+          items:
+            $ref: '#/components/schemas/PropertyValue'
+          description: Validated property values
+
+    ValidationError:
+      type: object
+      required:
+        - type
+        - message
+      properties:
+        type:
+          type: string
+          enum:
+            - PROPERTY_MISSING
+            - PROPERTY_TYPE_MISMATCH
+            - PROPERTY_UNKNOWN
+            - DATABASE_ACCESS
+            - SCHEMA_MISMATCH
+          description: Error type
+        propertyName:
+          type: string
+          description: Related property name
+        expectedType:
+          $ref: '#/components/schemas/NotionPropertyType'
+        actualValue:
+          description: Actual value provided
+        message:
+          type: string
+          description: Human-readable error message
+        context:
+          type: object
+          description: Additional error context
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          description: Error code
+        message:
+          type: string
+          description: Error message
+        details:
+          type: object
+          description: Additional error details
+        retryable:
+          type: boolean
+          default: false
+          description: Whether operation can be retried

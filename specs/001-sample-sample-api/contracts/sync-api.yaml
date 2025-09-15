@@ -1,0 +1,365 @@
+openapi: 3.0.3
+info:
+  title: Notion Markdown Sync API
+  description: Simple API for synchronizing markdown files with Notion pages
+  version: 0.1.0
+
+paths:
+  /sync:
+    post:
+      summary: Synchronize markdown file with Notion page
+      description: |
+        Uploads a markdown file content to a specified Notion page.
+        This is the primary endpoint for the simplified markdown upload functionality.
+      operationId: syncMarkdownToNotion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncRequest'
+            examples:
+              simple_sync:
+                summary: Basic markdown file sync
+                value:
+                  filePath: "/path/to/document.md"
+                  pageId: "12345678-1234-1234-1234-123456789abc"
+                  options:
+                    preserveFormatting: true
+                    replaceContent: true
+      responses:
+        '200':
+          description: Sync completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncResponse'
+              examples:
+                success:
+                  summary: Successful sync response
+                  value:
+                    success: true
+                    metadata:
+                      pageId: "12345678-1234-1234-1234-123456789abc"
+                      title: "My Document"
+                      blocksCreated: 15
+                      duration: 1250
+                      lastSynced: "2025-09-13T10:30:00Z"
+        '400':
+          description: Bad request (validation error)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                file_not_found:
+                  summary: File not found error
+                  value:
+                    success: false
+                    error:
+                      code: "FILE_NOT_FOUND"
+                      message: "The specified markdown file could not be found"
+                      context:
+                        filePath: "/nonexistent/file.md"
+                invalid_page_id:
+                  summary: Invalid page ID error
+                  value:
+                    success: false
+                    error:
+                      code: "INVALID_PAGE_ID"
+                      message: "The provided Notion page ID is not valid"
+                      context:
+                        pageId: "invalid-id-format"
+        '401':
+          description: Unauthorized (invalid API key)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Unauthorized access
+                  value:
+                    success: false
+                    error:
+                      code: "UNAUTHORIZED"
+                      message: "Invalid or missing Notion API key"
+        '403':
+          description: Forbidden (insufficient permissions)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                no_permission:
+                  summary: No write permission
+                  value:
+                    success: false
+                    error:
+                      code: "INSUFFICIENT_PERMISSIONS"
+                      message: "API key does not have write permission to this page"
+                      context:
+                        pageId: "12345678-1234-1234-1234-123456789abc"
+        '429':
+          description: Too many requests (rate limited)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                rate_limited:
+                  summary: Rate limit exceeded
+                  value:
+                    success: false
+                    error:
+                      code: "RATE_LIMITED"
+                      message: "API rate limit exceeded, please retry after delay"
+                      context:
+                        retryAfter: 1000
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /validate:
+    post:
+      summary: Validate sync parameters without executing
+      description: |
+        Validates that a markdown file exists and Notion page is accessible
+        without performing the actual sync operation.
+      operationId: validateSyncParameters
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValidateRequest'
+            examples:
+              validate_params:
+                summary: Validate file and page access
+                value:
+                  filePath: "/path/to/document.md"
+                  pageId: "12345678-1234-1234-1234-123456789abc"
+      responses:
+        '200':
+          description: Validation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidateResponse'
+              examples:
+                valid:
+                  summary: Parameters are valid
+                  value:
+                    valid: true
+                    fileInfo:
+                      path: "/path/to/document.md"
+                      size: 2048
+                      lastModified: "2025-09-13T10:00:00Z"
+                      readable: true
+                    pageInfo:
+                      pageId: "12345678-1234-1234-1234-123456789abc"
+                      title: "My Document"
+                      accessible: true
+                      writable: true
+                invalid:
+                  summary: Parameters are invalid
+                  value:
+                    valid: false
+                    errors:
+                      - code: "FILE_NOT_FOUND"
+                        message: "Markdown file does not exist"
+                      - code: "INVALID_PAGE_ID"
+                        message: "Page ID format is invalid"
+
+components:
+  schemas:
+    SyncRequest:
+      type: object
+      required:
+        - filePath
+        - pageId
+      properties:
+        filePath:
+          type: string
+          description: Absolute path to the markdown file
+          example: "/Users/user/documents/notes.md"
+        pageId:
+          type: string
+          format: uuid
+          description: Notion page UUID
+          example: "12345678-1234-1234-1234-123456789abc"
+        options:
+          $ref: '#/components/schemas/SyncOptions'
+
+    SyncOptions:
+      type: object
+      properties:
+        preserveFormatting:
+          type: boolean
+          default: true
+          description: Whether to preserve markdown formatting in Notion blocks
+        replaceContent:
+          type: boolean
+          default: true
+          description: Whether to replace existing page content or append
+        includeMetadata:
+          type: boolean
+          default: false
+          description: Whether to include sync metadata in the page
+
+    SyncResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Whether the sync operation succeeded
+        metadata:
+          $ref: '#/components/schemas/SyncMetadata'
+        error:
+          $ref: '#/components/schemas/SyncError'
+
+    SyncMetadata:
+      type: object
+      properties:
+        pageId:
+          type: string
+          format: uuid
+          description: Target Notion page ID
+        title:
+          type: string
+          description: Page title
+        blocksCreated:
+          type: integer
+          minimum: 0
+          description: Number of blocks created in the page
+        duration:
+          type: integer
+          minimum: 0
+          description: Sync duration in milliseconds
+        lastSynced:
+          type: string
+          format: date-time
+          description: Timestamp when sync completed
+
+    ValidateRequest:
+      type: object
+      required:
+        - filePath
+        - pageId
+      properties:
+        filePath:
+          type: string
+          description: Absolute path to the markdown file
+        pageId:
+          type: string
+          format: uuid
+          description: Notion page UUID
+
+    ValidateResponse:
+      type: object
+      properties:
+        valid:
+          type: boolean
+          description: Whether all parameters are valid
+        fileInfo:
+          $ref: '#/components/schemas/FileInfo'
+        pageInfo:
+          $ref: '#/components/schemas/PageInfo'
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationError'
+
+    FileInfo:
+      type: object
+      properties:
+        path:
+          type: string
+          description: File path that was validated
+        size:
+          type: integer
+          minimum: 0
+          description: File size in bytes
+        lastModified:
+          type: string
+          format: date-time
+          description: File last modification time
+        readable:
+          type: boolean
+          description: Whether file is readable
+
+    PageInfo:
+      type: object
+      properties:
+        pageId:
+          type: string
+          format: uuid
+          description: Notion page ID
+        title:
+          type: string
+          description: Page title
+        accessible:
+          type: boolean
+          description: Whether page is accessible with current API key
+        writable:
+          type: boolean
+          description: Whether page can be modified
+
+    SyncError:
+      type: object
+      properties:
+        code:
+          type: string
+          enum: 
+            - FILE_NOT_FOUND
+            - INVALID_PAGE_ID
+            - UNAUTHORIZED
+            - INSUFFICIENT_PERMISSIONS
+            - RATE_LIMITED
+            - CONTENT_TOO_LARGE
+            - NETWORK_ERROR
+            - CONVERSION_ERROR
+          description: Machine-readable error code
+        message:
+          type: string
+          description: Human-readable error message
+        context:
+          type: object
+          additionalProperties: true
+          description: Additional error context
+
+    ValidationError:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code
+        message:
+          type: string
+          description: Error message
+        field:
+          type: string
+          description: Field that failed validation
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+          description: Always false for error responses
+        error:
+          $ref: '#/components/schemas/SyncError'
+
+  securitySchemes:
+    NotionApiKey:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Notion API integration token (Bearer format)
+
+security:
+  - NotionApiKey: []
