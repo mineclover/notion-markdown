@@ -41,7 +41,7 @@ export interface ConversionRule {
   markdownType: string;
   notionType: string;
   priority: number; // Higher priority rules are applied first
-  matcher: RegExp | ((line: string) => boolean);
+  matcher?: RegExp | ((line: string) => boolean); // Optional for parsed elements
   converter: (element: MarkdownElement) => any; // Notion block content
   validator?: (element: MarkdownElement) => boolean;
   postProcessor?: (notionContent: any) => any;
@@ -177,10 +177,127 @@ export class ConversionMapping {
    * Convert Notion blocks to markdown elements
    */
   public convertToMarkdown(notionBlocks: any[]): string {
-    return notionBlocks
-      .map(block => this.convertNotionBlockToMarkdown(block))
+    return this.convertNotionBlocksToMarkdown(notionBlocks)
       .filter(markdown => markdown.length > 0)
       .join('\n\n');
+  }
+
+  /**
+   * Convert Notion blocks to markdown with proper list numbering and indentation
+   */
+  private convertNotionBlocksToMarkdown(notionBlocks: any[]): string[] {
+    const result: string[] = [];
+    let numberedListCounters: number[] = []; // Stack for nested numbered lists
+    let currentIndentLevel = 0;
+    
+    for (let i = 0; i < notionBlocks.length; i++) {
+      const block = notionBlocks[i];
+      const markdown = this.convertNotionBlockToMarkdownWithContext(block, i, notionBlocks, numberedListCounters);
+      
+      if (markdown.length > 0) {
+        result.push(markdown);
+      }
+    }
+    
+    return result;
+  }
+
+  /**
+   * Convert single block with context for proper numbering and indentation
+   */
+  private convertNotionBlockToMarkdownWithContext(
+    block: any, 
+    index: number, 
+    allBlocks: any[], 
+    numberedListCounters: number[]
+  ): string {
+    if (!block || !block.type) return '';
+    
+    // Determine indentation level from has_children and position
+    const indentLevel = this.calculateIndentLevel(block, index, allBlocks);
+    const indent = '  '.repeat(indentLevel); // 2 spaces per level
+    
+    try {
+      switch (block.type) {
+        case 'heading_1':
+          return `# ${this.extractPlainText(block.heading_1?.rich_text)}`;
+        case 'heading_2':
+          return `## ${this.extractPlainText(block.heading_2?.rich_text)}`;
+        case 'heading_3':
+          return `### ${this.extractPlainText(block.heading_3?.rich_text)}`;
+        case 'paragraph':
+          return this.extractPlainText(block.paragraph?.rich_text);
+        case 'code': {
+          const language = block.code?.language || '';
+          const code = this.extractPlainText(block.code?.rich_text);
+          return `\`\`\`${language}\n${code}\n\`\`\``;
+        }
+        case 'bulleted_list_item':
+          return `${indent}- ${this.extractPlainText(block.bulleted_list_item?.rich_text)}`;
+        case 'numbered_list_item':
+          const number = this.getNumberedListNumber(block, index, allBlocks, numberedListCounters, indentLevel);
+          return `${indent}${number}. ${this.extractPlainText(block.numbered_list_item?.rich_text)}`;
+        case 'quote':
+          return `> ${this.extractPlainText(block.quote?.rich_text)}`;
+        case 'to_do': {
+          const checked = block.to_do?.checked ? 'x' : ' ';
+          return `${indent}- [${checked}] ${this.extractPlainText(block.to_do?.rich_text)}`;
+        }
+        case 'divider':
+          return '---';
+        case 'image': {
+          const url = block.image?.external?.url || block.image?.file?.url || '';
+          const caption = this.extractPlainText(block.image?.caption);
+          return `![${caption}](${url})`;
+        }
+        default:
+          return '';
+      }
+    } catch (error) {
+      return '';
+    }
+  }
+
+  /**
+   * Calculate indentation level based on block hierarchy
+   */
+  private calculateIndentLevel(block: any, index: number, allBlocks: any[]): number {
+    // Simple heuristic: if this is a list item and the previous block was also a list item,
+    // check if this should be indented based on context
+    
+    // For now, return 0 (no indentation) - this would need more sophisticated logic
+    // to properly detect Notion's nested structure
+    return 0;
+  }
+
+  /**
+   * Get the correct number for numbered list items
+   */
+  private getNumberedListNumber(
+    block: any, 
+    index: number, 
+    allBlocks: any[], 
+    numberedListCounters: number[], 
+    indentLevel: number
+  ): number {
+    // Ensure we have enough counters for this indent level
+    while (numberedListCounters.length <= indentLevel) {
+      numberedListCounters.push(0);
+    }
+    
+    // Check if this is the start of a new numbered list
+    const prevBlock = index > 0 ? allBlocks[index - 1] : null;
+    const isPreviousNumberedListItem = prevBlock?.type === 'numbered_list_item';
+    
+    if (!isPreviousNumberedListItem) {
+      // Reset counter for new list
+      numberedListCounters[indentLevel] = 1;
+    } else {
+      // Increment counter for continuing list
+      numberedListCounters[indentLevel]++;
+    }
+    
+    return numberedListCounters[indentLevel];
   }
 
   /**
@@ -244,12 +361,11 @@ export class ConversionMapping {
         }),
       },
 
-      // Code blocks
+      // Code blocks - no matcher needed for already parsed elements
       {
         markdownType: 'code',
         notionType: 'code',
         priority: 85,
-        matcher: /^```/,
         converter: (element) => ({
           type: 'code',
           code: {
@@ -257,7 +373,7 @@ export class ConversionMapping {
             language: element.language || this.options.defaultCodeLanguage,
           }
         }),
-        validator: (element) => 
+        validator: (element) =>
           element.content.length <= this.options.maxCodeBlockLength,
       },
 
@@ -334,7 +450,7 @@ export class ConversionMapping {
         markdownType: 'table',
         notionType: 'table',
         priority: 85,
-        matcher: /^\|(.*)\|$/,
+        matcher: /^\|(.*)$/,
         converter: (element) => {
           const headers = element.tableHeaders || [];
           const rows = element.tableRows || [];
@@ -412,8 +528,8 @@ export class ConversionMapping {
             url: element.url || element.content
           }
         }),
-        validator: (element) => 
-          this.options.enableEmbeds && 
+        validator: (element) =>
+          this.options.enableEmbeds &&
           (!this.options.linkValidation || this.isValidUrl(element.url || element.content)),
       },
 
@@ -431,8 +547,8 @@ export class ConversionMapping {
             caption: element.alt ? [this.createRichText(element.alt)] : [],
           }
         }),
-        validator: (element) => 
-          this.options.imageHandling !== 'skip' && 
+        validator: (element) =>
+          this.options.imageHandling !== 'skip' &&
           !!element.url &&
           (!this.options.linkValidation || this.isValidUrl(element.url)),
       },
@@ -482,11 +598,42 @@ export class ConversionMapping {
   }
 
   private matchesRule(rule: ConversionRule, element: MarkdownElement): boolean {
+    // Primary matching: compare element type with rule type
+    if (rule.markdownType !== element.type) {
+      return false;
+    }
+    
+    // If no matcher provided, just match by type (for parsed elements)
+    if (!rule.matcher) {
+      return true;
+    }
+    
+    // Secondary matching: use custom matcher if provided
     if (typeof rule.matcher === 'function') {
       return rule.matcher(element.content);
     }
-
-    return rule.matcher.test(element.content);
+    
+    // For regex matchers, test against appropriate content
+    if (rule.matcher instanceof RegExp) {
+      // For headings, test the level and content
+      if (element.type === 'heading') {
+        const headingText = '#'.repeat(element.level || 1) + ' ' + element.content;
+        return rule.matcher.test(headingText);
+      }
+      
+      // For list items, test with appropriate prefix
+      if (element.type === 'list_item') {
+        const prefix = element.ordered ? '1. ' : '- ';
+        const testText = prefix + element.content;
+        return rule.matcher.test(testText);
+      }
+      
+      // For other elements, test the content directly
+      return rule.matcher.test(element.content);
+    }
+    
+    // Fallback: match by type only
+    return true;
   }
 
   private handleUnsupportedElement(element: MarkdownElement): any | null {
@@ -521,25 +668,28 @@ export class ConversionMapping {
           return `### ${this.extractPlainText(block.heading_3?.rich_text)}`;
         case 'paragraph':
           return this.extractPlainText(block.paragraph?.rich_text);
-        case 'code':
+        case 'code': {
           const language = block.code?.language || '';
           const code = this.extractPlainText(block.code?.rich_text);
           return `\`\`\`${language}\n${code}\n\`\`\``;
+        }
         case 'bulleted_list_item':
           return `- ${this.extractPlainText(block.bulleted_list_item?.rich_text)}`;
         case 'numbered_list_item':
           return `1. ${this.extractPlainText(block.numbered_list_item?.rich_text)}`;
         case 'quote':
           return `> ${this.extractPlainText(block.quote?.rich_text)}`;
-        case 'to_do':
+        case 'to_do': {
           const checked = block.to_do?.checked ? 'x' : ' ';
           return `- [${checked}] ${this.extractPlainText(block.to_do?.rich_text)}`;
+        }
         case 'divider':
           return '---';
-        case 'image':
+        case 'image': {
           const url = block.image?.external?.url || block.image?.file?.url || '';
           const caption = this.extractPlainText(block.image?.caption);
           return `![${caption}](${url})`;
+        }
         default:
           return '';
       }
@@ -870,7 +1020,7 @@ export class ConversionMapping {
     }
 
     const richTextElements: RichText[] = [];
-    let currentPos = 0;
+    const currentPos = 0;
     const patterns = [
       { regex: /\*\*([^*]+)\*\*/g, type: 'bold' },
       { regex: /\*([^*]+)\*/g, type: 'italic' },
