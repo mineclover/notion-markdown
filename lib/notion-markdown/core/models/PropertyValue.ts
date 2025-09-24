@@ -108,7 +108,7 @@ export class PropertyValue {
             : this.value
         };
 
-      case 'multi_select':
+      case 'multi_select': {
         const options = Array.isArray(this.value) ? this.value : [this.value];
         return {
           multi_select: options.map(option =>
@@ -117,6 +117,7 @@ export class PropertyValue {
               : option
           )
         };
+      }
 
       case 'date':
         if (this.value.start) {
@@ -141,7 +142,7 @@ export class PropertyValue {
       case 'files':
         return { files: Array.isArray(this.value) ? this.value : [] };
 
-      case 'relation':
+      case 'relation': {
         const relations = Array.isArray(this.value) ? this.value : [this.value];
         return {
           relation: relations.map(rel =>
@@ -150,6 +151,7 @@ export class PropertyValue {
               : rel
           )
         };
+      }
 
       case 'created_time':
       case 'last_edited_time':
@@ -296,7 +298,7 @@ export class PropertyValue {
 
       case 'phone_number':
         if (!this.isEmpty()) {
-          const phoneRegex = /^[\+]?[\d\s\-\(\)]{10,}$/;
+          const phoneRegex = /^[+]?[\d\s\-()]{10,}$/;
           if (!phoneRegex.test(String(this.value))) {
             warnings.push('Phone number format may not be valid');
           }

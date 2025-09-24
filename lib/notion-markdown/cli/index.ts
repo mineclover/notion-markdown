@@ -16,9 +16,11 @@ import { UploadToDatabaseCommand } from './UploadToDatabaseCommand.js';
 import { ValidateDatabaseCommand } from './ValidateDatabaseCommand.js';
 import { InspectDatabaseCommand } from './InspectDatabaseCommand.js';
 import { GenerateTestDataCommand } from './GenerateTestDataCommand.js';
+import { DownloadPageCommand } from './DownloadPageCommand.js';
+import { SplitUploadCommand } from './SplitUploadCommand.js';
 
 interface ParsedArgs {
-  command?: 'sync' | 'validate' | 'test' | 'config' | 'upload-to-database' | 'validate-database' | 'inspect-database' | 'generate-test-data';
+  command?: 'sync' | 'validate' | 'test' | 'config' | 'upload-to-database' | 'validate-database' | 'inspect-database' | 'generate-test-data' | 'download-page' | 'split-upload';
   file?: string;
   pageId?: string;
   databaseId?: string;
@@ -51,6 +53,13 @@ interface ParsedArgs {
   frontmatterKeys?: string[];
   scenarios?: string[];
   overwriteFiles?: boolean;
+  // Split upload options
+  maxBlocks?: number;
+  delay?: number;
+  maxRetries?: number;
+  includeNavigation?: boolean;
+  chunkNaming?: string;
+  continueOnError?: boolean;
 }
 
 function parseArgs(): ParsedArgs {
@@ -68,6 +77,8 @@ function parseArgs(): ParsedArgs {
       case 'validate-database':
       case 'inspect-database':
       case 'generate-test-data':
+      case 'download-page':
+      case 'split-upload':
         if (!parsed.command) parsed.command = arg;
         break;
       case '--file':
@@ -171,6 +182,25 @@ function parseArgs(): ParsedArgs {
       case '--overwrite-files':
         parsed.overwriteFiles = true;
         break;
+      // Split upload options
+      case '--max-blocks':
+        parsed.maxBlocks = parseInt(args[++i]);
+        break;
+      case '--delay':
+        parsed.delay = parseInt(args[++i]);
+        break;
+      case '--max-retries':
+        parsed.maxRetries = parseInt(args[++i]);
+        break;
+      case '--no-navigation':
+        parsed.includeNavigation = false;
+        break;
+      case '--chunk-naming':
+        parsed.chunkNaming = args[++i];
+        break;
+      case '--stop-on-error':
+        parsed.continueOnError = false;
+        break;
     }
   }
   
@@ -193,9 +223,11 @@ Commands:
   validate-database        Validate markdown against database schema
   inspect-database         Inspect database schema and properties
   generate-test-data       Generate test markdown files for validation
+  download-page            Download Notion page content as markdown
+  split-upload             Split large documents and upload with rate limiting
 
 Options:
-  -f, --file <path>        Markdown file to process
+  -f, --file <path>        Markdown file to process or output path for download
   -p, --page-id <id>       Target Notion page ID
   -d, --database-id <id>   Target Notion database ID (for new pages)
   -k, --api-key <key>      Notion API key (or set NOTION_API_KEY env var)
@@ -229,6 +261,14 @@ Database-Specific Options:
   --scenarios <scenarios>  Comma-separated list of test scenarios
   --overwrite-files        Overwrite existing test files
 
+Split Upload Options:
+  --max-blocks <n>         Maximum blocks per chunk (default: 90)
+  --delay <ms>             Delay between uploads in milliseconds (default: 2000)
+  --max-retries <n>        Maximum retry attempts per chunk (default: 3)
+  --no-navigation          Don't add navigation links between chunks
+  --chunk-naming <type>    Naming strategy: sequential|heading-based|custom
+  --stop-on-error          Stop on first error instead of continuing
+
 Examples:
   # Upload a file to a specific page
   notion-markdown sync -f README.md -p abc123def456
@@ -259,6 +299,21 @@ Examples:
 
   # Sync with debug logging
   notion-markdown sync -f README.md -p abc123def456 --debug --format structured
+
+  # Split large document and upload to database
+  notion-markdown split-upload -f large-document.md -d abc123def456
+
+  # Split upload with custom settings and rate limiting
+  notion-markdown split-upload -f technical-spec.md -d abc123def456 --max-blocks 80 --delay 3000 --verbose
+
+  # Split upload with dry-run to preview chunks
+  notion-markdown split-upload -f product-roadmap.md -d abc123def456 --dry-run --chunk-naming heading-based
+
+  # Download a single Notion page as markdown
+  notion-markdown download-page -p abc123def456 -f ./downloads/page.md
+
+  # Preview page content without saving (dry-run)
+  notion-markdown download-page -p abc123def456 --dry-run
 
 Environment Variables:
   NOTION_API_KEY           Default API key to use
@@ -355,17 +410,17 @@ async function main() {
           console.log('\nUse --show-config to see detailed configuration.');
         }
         break;
-      case 'test':
+      case 'test': {
         if (!apiKey) {
           console.error('Error: Notion API key is required');
           console.error('Provide it with --api-key or set the NOTION_API_KEY environment variable');
           process.exit(1);
         }
-        
+
         logger.info('Testing Notion API connection...', { apiKey: apiKey ? '***' + apiKey.slice(-4) : 'NOT_SET' });
         console.log('Testing Notion API connection...');
         const testResult = await testNotionConnection(apiKey!);
-        
+
         if (testResult.success) {
           logger.info('API connection test successful', { responseTime: testResult.responseTime });
           console.log('✅ Connection successful!');
@@ -377,21 +432,22 @@ async function main() {
           process.exit(1);
         }
         break;
+      }
         
-      case 'validate':
+      case 'validate': {
         if (!args.file) {
           console.error('Error: File path is required for validate command');
           console.error('Use -f or --file to specify the markdown file');
           process.exit(1);
         }
-        
+
         logger.info('Starting file validation', { file: args.file });
         console.log(`Validating ${args.file}...`);
         const validateResult = await validateMarkdown({
           markdownPath: args.file!,
           notionApiKey: apiKey
         });
-        
+
         if (validateResult.isValid) {
           logger.info('File validation successful', { file: args.file });
           console.log('✅ File is valid');
@@ -403,7 +459,7 @@ async function main() {
           });
           process.exit(1);
         }
-        
+
         if (validateResult.warnings.length > 0) {
           logger.warn('File validation completed with warnings', { warnings: validateResult.warnings });
           console.log('Warnings:');
@@ -412,37 +468,38 @@ async function main() {
           });
         }
         break;
+      }
         
-      case 'sync':
+      case 'sync': {
         if (!args.file) {
           console.error('Error: File path is required for sync command');
           console.error('Use -f or --file to specify the markdown file');
           process.exit(1);
         }
-        
+
         if (!args.pageId) {
           console.error('Error: Page ID is required for sync command');
           console.error('Use -p or --page-id to specify the target Notion page');
           process.exit(1);
         }
-        
+
         if (!apiKey) {
           console.error('Error: Notion API key is required');
           console.error('Provide it with --api-key or set the NOTION_API_KEY environment variable');
           process.exit(1);
         }
-        
+
         const syncConfig = configResult.config.getSyncConfig();
         const overwriteContent = args.overwrite || (!args.noOverwrite && syncConfig.overwriteExisting);
-        
-        logger.info('Starting sync operation', { 
-          file: args.file, 
-          pageId: args.pageId, 
+
+        logger.info('Starting sync operation', {
+          file: args.file,
+          pageId: args.pageId,
           dryRun: args.dryRun,
           overwrite: overwriteContent
         });
         console.log(`Syncing ${args.file} to Notion page ${args.pageId}...`);
-        
+
         const syncResult = await syncMarkdownToNotion({
           markdownPath: args.file!,
           notionPageId: args.pageId!,
@@ -450,17 +507,17 @@ async function main() {
           dryRun: args.dryRun,
           validateBeforeSync: !args.validateOnly
         });
-        
+
         if (syncResult.success) {
           if (args.dryRun) {
-            logger.info('Dry run completed successfully', { 
+            logger.info('Dry run completed successfully', {
               blocksCreated: syncResult.blocksCreated,
               file: args.file
             });
             console.log('✅ Dry run completed successfully');
             console.log(`Would create ${syncResult.blocksCreated} blocks`);
           } else {
-            logger.info('Sync operation completed successfully', { 
+            logger.info('Sync operation completed successfully', {
               blocksCreated: syncResult.blocksCreated,
               duration: syncResult.metadata.syncDuration,
               file: args.file,
@@ -471,7 +528,7 @@ async function main() {
             console.log(`Completed in ${syncResult.metadata.syncDuration}ms`);
           }
         } else {
-          logger.error('Sync operation failed', { 
+          logger.error('Sync operation failed', {
             error: syncResult.error,
             file: args.file,
             pageId: args.pageId
@@ -481,8 +538,9 @@ async function main() {
           process.exit(1);
         }
         break;
+      }
 
-      case 'upload-to-database':
+      case 'upload-to-database': {
         if (!args.file) {
           console.error('Error: File path is required for upload-to-database command');
           console.error('Use -f or --file to specify the markdown file');
@@ -529,8 +587,9 @@ async function main() {
           process.exit(1);
         }
         break;
+      }
 
-      case 'validate-database':
+      case 'validate-database': {
         if (!args.file) {
           console.error('Error: File path is required for validate-database command');
           console.error('Use -f or --file to specify the markdown file');
@@ -579,8 +638,9 @@ async function main() {
           process.exit(1);
         }
         break;
+      }
 
-      case 'inspect-database':
+      case 'inspect-database': {
         if (!args.databaseId) {
           console.error('Error: Database ID is required for inspect-database command');
           console.error('Use -d or --database-id to specify the target Notion database');
@@ -621,8 +681,9 @@ async function main() {
           process.exit(1);
         }
         break;
+      }
 
-      case 'generate-test-data':
+      case 'generate-test-data': {
         if (!args.outputDir) {
           console.error('Error: Output directory is required for generate-test-data command');
           console.error('Use -o or --output-dir to specify the output directory');
@@ -660,6 +721,101 @@ async function main() {
           process.exit(1);
         }
         break;
+      }
+
+      case 'download-page': {
+        if (!args.pageId) {
+          console.error('Error: Page ID is required for download-page command');
+          console.error('Use -p or --page-id to specify the Notion page ID');
+          process.exit(1);
+        }
+
+        try {
+          const downloadCommand = new DownloadPageCommand();
+
+          const result = await downloadCommand.execute({
+            pageId: args.pageId,
+            outputPath: args.file, // Use -f for output path
+            dryRun: args.dryRun,
+            format: args.format === 'json' ? 'json' : 'markdown',
+            includeMetadata: true
+          });
+
+          if (result.success) {
+            if (args.dryRun) {
+              console.log('✅ Dry run completed successfully');
+            } else if (result.filePath) {
+              console.log(`✅ Page downloaded successfully to: ${result.filePath}`);
+            } else {
+              console.log('✅ Page content retrieved successfully');
+            }
+          } else {
+            console.error(`❌ Download failed: ${result.error}`);
+            process.exit(1);
+          }
+        } catch (error) {
+          console.error(`❌ Download error: ${error instanceof Error ? error.message : error}`);
+          process.exit(1);
+        }
+        break;
+      }
+
+
+      case 'split-upload': {
+        if (!args.file) {
+          console.error('Error: File path is required for split-upload command');
+          console.error('Use -f or --file to specify the markdown file');
+          process.exit(1);
+        }
+
+        if (!args.databaseId) {
+          console.error('Error: Database ID is required for split-upload command');
+          console.error('Use -d or --database-id to specify the target Notion database');
+          process.exit(1);
+        }
+
+        if (!apiKey) {
+          console.error('Error: Notion API key is required');
+          console.error('Provide it with --api-key or set the NOTION_API_KEY environment variable');
+          process.exit(1);
+        }
+
+        const splitCommand = SplitUploadCommand.create(apiKey, {
+          debug: args.debug,
+          verbose: args.verbose,
+        });
+
+        const splitResult = await splitCommand.execute({
+          file: args.file,
+          databaseId: args.databaseId,
+          apiKey: apiKey,
+          maxBlocksPerChunk: args.maxBlocks || 90,
+          delayBetweenUploads: args.delay || 2000,
+          maxRetries: args.maxRetries || 3,
+          preserveHeadings: true,
+          includeNavigation: args.includeNavigation !== false,
+          chunkNaming: (args.chunkNaming as any) || 'heading-based',
+          continueOnError: args.continueOnError !== false,
+          dryRun: args.dryRun,
+          format: args.format,
+          verbose: args.verbose,
+          debug: args.debug,
+        });
+
+        splitCommand.displayResult(splitResult, {
+          file: args.file,
+          databaseId: args.databaseId,
+          apiKey: apiKey,
+          format: args.format,
+          verbose: args.verbose,
+          debug: args.debug,
+        });
+
+        if (!splitResult.success) {
+          process.exit(1);
+        }
+        break;
+      }
 
       default:
         console.error(`Error: Unknown command '${args.command}'`);

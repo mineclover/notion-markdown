@@ -9,9 +9,9 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
  */
 describe('Happy Path Integration', () => {
     // Test environment setup - will need actual implementation
-    let testNotionClient = null;
-    let testPageId = null;
-    let testDatabaseId = null;
+    const testNotionClient = null;
+    const testPageId = null;
+    const testDatabaseId = null;
     beforeEach(async () => {
         // This will fail until NotionService is implemented
         expect(testNotionClient).toBeDefined();

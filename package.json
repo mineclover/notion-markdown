@@ -1,14 +1,40 @@
 {
-  "name": "notion-markdown",
-  "version": "0.0.1",
-  "description": "Simple CLI tool to upload markdown files to Notion",
-  "main": "dist/lib/notion-markdown/index.js",
-  "module": "lib/notion-markdown/index.ts",
+  "name": "@context-action/notion-markdown",
+  "version": "0.2.0",
+  "description": "Complete TypeScript library for uploading/downloading markdown files to/from Notion pages and databases with bundled API",
+  "main": "dist/index.cjs",
+  "module": "dist/index.esm.mjs",
+  "types": "dist/index.d.ts",
   "type": "module",
+  "exports": {
+    ".": {
+      "import": "./dist/index.esm.mjs",
+      "require": "./dist/index.cjs",
+      "types": "./dist/index.d.ts"
+    },
+    "./cli": {
+      "import": "./dist/cli.js"
+    }
+  },
+  "bin": {
+    "notion-markdown": "./dist/cli.js"
+  },
+  "files": [
+    "dist/**/*",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=16.0.0"
+  },
   "scripts": {
-    "build": "tsc",
-    "dev": "tsc --watch",
-    "start": "node dist/lib/notion-markdown/cli/index.js",
+    "build": "npm run clean && rollup -c && npm run postbuild",
+    "postbuild": "echo '{\"type\": \"commonjs\"}' > dist/package.json",
+    "build:tsc": "tsc --project tsconfig.build.json",
+    "clean": "rm -rf dist",
+    "dev": "rollup -c --watch",
+    "prepublishOnly": "npm run build",
+    "start": "node dist/cli.js",
     "test": "vitest",
     "test:watch": "vitest --watch",
     "test:unit": "NODE_OPTIONS='--max-old-space-size=8192' TEST_TYPE=unit vitest --run tests/unit --reporter=default",
@@ -20,13 +46,23 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint lib/ tests/ --ext .ts,.js",
     "lint:fix": "eslint lib/ tests/ --ext .ts,.js --fix",
-    "quality": "npm run typecheck && npm run lint && npm run test"
+    "quality": "npm run typecheck && npm run lint && npm run test:unit"
   },
   "keywords": [
-    "cli",
     "notion",
     "markdown",
-    "typescript"
+    "typescript",
+    "library",
+    "api",
+    "database",
+    "sync",
+    "frontmatter",
+    "bundled-api",
+    "upload",
+    "download",
+    "environment-adapter",
+    "type-safe",
+    "notion-client"
   ],
   "author": "context-action",
   "license": "MIT",
@@ -37,6 +73,11 @@
     "marked": "^16.2.1"
   },
   "devDependencies": {
+    "@rollup/plugin-commonjs": "^28.0.6",
+    "@rollup/plugin-json": "^6.1.0",
+    "@rollup/plugin-node-resolve": "^16.0.1",
+    "@rollup/plugin-terser": "^0.4.4",
+    "@rollup/plugin-typescript": "^12.1.4",
     "@types/js-yaml": "^4.0.5",
     "@types/node": "^20.0.0",
     "@typescript-eslint/eslint-plugin": "^8.43.0",
@@ -44,6 +85,9 @@
     "@vitest/coverage-v8": "^3.2.4",
     "debug": "^4.4.1",
     "eslint": "^9.35.0",
+    "rollup": "^4.52.2",
+    "rollup-plugin-dts": "^6.2.3",
+    "tslib": "^2.8.1",
     "typescript": "^5.0.0",
     "vitest": "^3.2.4"
   }

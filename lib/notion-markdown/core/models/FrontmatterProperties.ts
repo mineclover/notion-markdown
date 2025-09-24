@@ -176,7 +176,7 @@ export class FrontmatterProperties {
       }
 
       // Check for phone pattern
-      if (/^[\+]?[\d\s\-\(\)]{10,}$/.test(value)) {
+      if (/^[+]?[\d\s\-()]{10,}$/.test(value)) {
         return 'phone_number';
       }
 
@@ -315,9 +315,10 @@ export class FrontmatterProperties {
           }]
         };
 
-      case 'number':
+      case 'number': {
         const numValue = Number(value);
         return isNaN(numValue) ? null : { number: numValue };
+      }
 
       case 'checkbox':
         return { checkbox: Boolean(value) };
@@ -325,13 +326,14 @@ export class FrontmatterProperties {
       case 'select':
         return { select: { name: String(value) } };
 
-      case 'multi_select':
+      case 'multi_select': {
         const options = Array.isArray(value) ? value : [value];
         return {
           multi_select: options.map(option => ({ name: String(option) }))
         };
+      }
 
-      case 'date':
+      case 'date': {
         const dateValue = new Date(value);
         if (isNaN(dateValue.getTime())) {
           return null;
@@ -341,6 +343,7 @@ export class FrontmatterProperties {
             start: dateValue.toISOString().split('T')[0]
           }
         };
+      }
 
       case 'url':
         return { url: String(value) };

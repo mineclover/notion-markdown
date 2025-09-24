@@ -1,764 +1,451 @@
-# Notion Markdown
+# Notion Markdown Library
 
-Simple CLI tool to upload markdown files to Notion pages with **real API integration**.
+[![npm version](https://badge.fury.io/js/notion-markdown.svg)](https://badge.fury.io/js/notion-markdown)
+[![TypeScript](https://img.shields.io/badge/%3C%2F%3E-TypeScript-%230074c1.svg)](http://www.typescriptlang.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-## Features
+A powerful TypeScript library for uploading markdown files to Notion pages and databases with frontmatter support. Built with clean architecture for reliability, extensibility, and type safety.
 
-- ✅ **Real Notion API Integration**: Direct integration with Notion API, no mock data
-- ✅ **Markdown Parsing**: Support for headers, lists, code blocks, and other markdown elements
-- ✅ **Command Line Interface**: Easy-to-use CLI commands
-- ✅ **File Validation**: Pre-upload file and API validation
-- ✅ **Dry Run Mode**: Preview changes before uploading
-- ✅ **TypeScript Support**: Complete type safety and intellisense
-- ✅ **Programmatic API**: Use as a library in your own projects
+## ✨ Features
 
-## Installation
+- 📝 **Markdown to Notion**: Upload markdown files to Notion pages and databases
+- 🏷️ **Frontmatter Support**: Automatic YAML frontmatter property mapping for databases
+- 🔒 **Type-Safe**: Full TypeScript support with comprehensive type definitions
+- 🛡️ **Robust Validation**: Comprehensive validation and error handling
+- 🏗️ **Clean Architecture**: Modular design with dependency injection
+- 🧪 **Well Tested**: Extensive test coverage (unit, integration, contract)
+- 📦 **Multiple Formats**: ESM, CommonJS, and CLI support
+- 🚀 **Easy to Use**: Simple API with powerful advanced features
+
+## 📦 Installation
+
+### As a Library
+```bash
+npm install @context-action/notion-markdown
+```
+
+### As a CLI Tool
+```bash
+npm install -g @context-action/notion-markdown
+```
+
+## 🚀 Quick Start
+
+### Environment Setup
 
 ```bash
-npm install
-npm run build
+export NOTION_API_KEY="secret_your_notion_api_key_here"
 ```
 
-## Quick Start
-
-1. **Get your Notion API key**:
-   - Go to [Notion Developers](https://www.notion.so/my-integrations)
-   - Create a new integration and copy the API key
-
-2. **Set up environment**:
-   ```bash
-   export NOTION_API_KEY=secret_your_integration_token_here
-   ```
-
-3. **Connect to a Notion page**:
-   - In your Notion page, click "Share" → "Add connection" → Select your integration
-
-4. **Upload a markdown file**:
-   ```bash
-   npm run start sync -f your-document.md -p your-page-id
-   ```
-
-## CLI Usage
-
-### Basic Commands
-
+Or create a `.env` file:
 ```bash
-# Test API connection
-npm run start test -k your_api_key
-
-# Validate a markdown file
-npm run start validate -f document.md
-
-# Preview upload (dry run)
-npm run start sync -f document.md -p page_id --dry-run
-
-# Upload to Notion
-npm run start sync -f document.md -p page_id
+NOTION_API_KEY=secret_your_notion_api_key_here
 ```
 
-### Environment Configuration
+### 📦 Bundled API Usage
 
-Create a `.env` file in your project root:
+The library provides a complete bundled API with upload/download functionality and centralized environment configuration. See [Bundled API Documentation](./docs/BUNDLED_API_DOCUMENTATION.md) for complete reference.
 
-```env
-NOTION_API_KEY=secret_your_integration_token_here
-NOTION_DEFAULT_PAGE_ID=your-default-page-id
-```
-
-### Command Reference
-
-| Command | Description | Required Options |
-|---------|-------------|------------------|
-| `test` | Test Notion API connection | `-k` or `NOTION_API_KEY` |
-| `validate` | Validate markdown file | `-f` (file path) |
-| `sync` | Upload to Notion | `-f` (file), `-p` (page ID) |
-
-**Common Options:**
-- `-f, --file`: Markdown file path
-- `-p, --page-id`: Target Notion page ID  
-- `-k, --api-key`: Notion API key (or use env var)
-- `--dry-run`: Preview without uploading
-- `--verbose`: Detailed output
-- `--help`: Show help information
-
-## Programmatic API
-
-Use notion-markdown as a library in your Node.js projects:
-
+#### CommonJS
 ```javascript
-import { syncMarkdownToNotion, validateMarkdown, testNotionConnection } from 'notion-markdown';
+const {
+  syncMarkdownToNotion,
+  uploadToDatabase,
+  NotionClientService,
+  EnvironmentAdapter
+} = require('@context-action/notion-markdown');
+```
 
-// Test API connection
-const connectionResult = await testNotionConnection(apiKey);
-console.log(connectionResult.success ? '✅ Connected' : '❌ Failed');
+#### ES Modules
+```javascript
+import {
+  syncMarkdownToNotion,
+  uploadToDatabase,
+  NotionClientService,
+  EnvironmentAdapter
+} from '@context-action/notion-markdown';
+```
 
-// Validate a file
-const validation = await validateMarkdown({
-  markdownPath: 'document.md',
-  notionCompatibility: true,
-  notionApiKey: apiKey
+#### Quick Start Example
+```javascript
+// 1. Setup environment (recommended approach)
+const { EnvironmentAdapter } = require('@context-action/notion-markdown');
+
+const envAdapter = EnvironmentAdapter.createForTesting({
+  NOTION_API_KEY: process.env.NOTION_API_KEY,
+  NOTION_TIMEOUT: '10000'
 });
 
-// Upload markdown to Notion
-const result = await syncMarkdownToNotion({
-  markdownPath: 'document.md',
+// 2. Upload markdown to a page
+const { syncMarkdownToNotion } = require('@context-action/notion-markdown');
+
+const uploadResult = await syncMarkdownToNotion({
+  markdownPath: './document.md',
   notionPageId: 'your-page-id',
-  notionApiKey: apiKey,
   overwrite: true
 });
 
-if (result.success) {
-  console.log(`✅ Uploaded ${result.blocksCreated} blocks`);
+if (uploadResult.success) {
+  console.log(`✅ Created ${uploadResult.blocksCreated} blocks`);
+}
+
+// 3. Download page content
+const { NotionClientService } = require('@context-action/notion-markdown');
+
+const client = NotionClientService.fromEnvironment(envAdapter);
+const pageData = await client.getPage('your-page-id');
+const pageBlocks = await client.getPageBlocks('your-page-id');
+
+if (pageData.success && pageBlocks.success) {
+  console.log(`📄 Downloaded: ${pageData.data.title}`);
+  console.log(`📋 Blocks: ${pageBlocks.data.length} blocks`);
 }
 ```
 
-## Testing
+#### Environment Configuration
 
-Run the test suite to verify functionality:
-
-```bash
-# Run all tests
-npm test
-
-# Run tests in watch mode
-npm run test:watch
-
-# Type checking
-npm run typecheck
-```
-
-### Manual Testing
-
-Test with real Notion API:
-
-```bash
-# Test API connection
-NOTION_API_KEY=your_api_key npm run start test
-
-# Test file validation
-npm run start validate -f your-test-file.md
-
-# Test upload (dry run first)
-npm run start sync -f your-test-file.md -p your-page-id --dry-run
-```
-
-## Supported Markdown Features
-
-### ✅ Fully Supported
-- **Headers**: `# ## ###` (H1, H2, H3)
-- **Text formatting**: **bold**, *italic*, `inline code`
-- **Lists**: Unordered (`-`, `*`) and ordered (`1.`, `2.`)
-- **Links**: `[text](url)`
-- **Code blocks**: ```language with syntax highlighting
-- **Blockquotes**: `> quoted text`
-- **Horizontal rules**: `---`
-- **Paragraphs**: Regular text blocks
-
-### ⚠️ Partially Supported  
-- **Tables**: Converted to simple text format
-- **Images**: Converted to links (Notion API limitation)
-- **Strikethrough**: Converted to regular text
-
-### ❌ Not Supported
-- **Math equations**: `$$` blocks
-- **Footnotes**
-- **Definition lists**
-- **Custom HTML elements**
-
-## Project Structure
-
-```
-lib/notion-markdown/
-├── index.ts              # Main API exports
-├── cli/index.ts          # Command line interface
-├── models/              # TypeScript type definitions
-│   ├── api-config.ts    # Configuration types
-│   ├── markdown-file.ts # Markdown file model
-│   ├── notion-page.ts   # Notion page model
-│   └── notion-block.ts  # Notion block types
-├── services/            # Core business logic
-│   ├── file-reader.ts   # File system operations
-│   ├── markdown-parser.ts # Markdown parsing
-│   ├── notion-client.ts # Notion API client
-│   └── block-converter.ts # Markdown to Notion blocks
-├── sync/                # Synchronization logic
-│   ├── sync-engine.ts   # Main sync orchestrator
-│   └── validator.ts     # Pre-sync validation
-├── config/              # Configuration management
-│   └── config-loader.ts # Environment config loading
-└── utils/               # Utility functions
-    ├── logger.ts        # Structured logging
-    └── error-handler.ts # Error handling
-```
-
-## API Reference
-
-### Core Functions
-
-#### `syncMarkdownToNotion(options)`
-
-Upload markdown content to a Notion page using the real Notion API.
-
-**Parameters:**
-- `options.markdownPath` (string, optional): Path to markdown file
-- `options.markdownContent` (string, optional): Inline markdown content
-- `options.notionPageId` (string, required): Target Notion page ID
-- `options.notionApiKey` (string, required): Notion API key
-- `options.overwrite` (boolean, default: true): Overwrite existing page content
-- `options.dryRun` (boolean, default: false): Preview mode without uploading
-- `options.validateBeforeSync` (boolean, default: true): Validate before upload
-
-**Returns:** `Promise<SyncResult>`
-
-```typescript
-interface SyncResult {
-  success: boolean;
-  notionPageId?: string;
-  blocksCreated: number;
-  blocksUpdated: number;
-  blocksSkipped: number;
-  metadata: {
-    syncDuration: number;
-    originalFile: string;
-  };
-  syncedAt: Date;
-  error?: string;
-}
-```
-
-#### `validateMarkdown(options)`
-
-Validate markdown content and check Notion API connectivity.
-
-**Parameters:**
-- `options.markdownPath` (string, optional): Path to markdown file
-- `options.markdownContent` (string, optional): Inline markdown content
-- `options.notionApiKey` (string, optional): API key for Notion validation
-- `options.strictMarkdown` (boolean, default: false): Enable strict parsing
-- `options.notionCompatibility` (boolean, default: false): Check Notion compatibility
-
-**Returns:** `Promise<ValidationResult>`
-
-#### `testNotionConnection(apiKey)`
-
-Test connectivity to the Notion API.
-
-**Parameters:**
-- `apiKey` (string, required): Notion API key to test
-
-**Returns:** `Promise<ConnectionTestResult>`
-
-### Advanced Usage
+The library provides centralized environment configuration with type-safe access:
 
 ```javascript
-import { createSyncEngine, createValidator, createConfig } from 'notion-markdown';
+import { defaultEnvironmentAdapter, EnvironmentAdapter } from '@context-action/notion-markdown';
 
-// Create configured instances
-const config = createConfig();
-const syncEngine = createSyncEngine('your-api-key');
-const validator = createValidator('your-api-key');
+// Use default adapter (reads from process.env)
+const apiKey = defaultEnvironmentAdapter.getRequired('NOTION_API_KEY');
+const timeout = defaultEnvironmentAdapter.getNumber('NOTION_TIMEOUT', 30000);
 
-// Advanced sync with custom configuration
-const result = await syncEngine.sync({
-  markdownPath: 'document.md',
-  notionPageId: 'page-id',
-  config,
-  options: {
-    overwriteExisting: false,
-    validateBeforeSync: true,
-    dryRun: false
-  }
+// Create custom adapter for testing
+const testAdapter = EnvironmentAdapter.createForTesting({
+  NOTION_API_KEY: 'test_key',
+  NOTION_TIMEOUT: '5000'
 });
+
+// Get configuration sections
+const notionConfig = testAdapter.getNotionConfig();
+const syncConfig = testAdapter.getSyncConfig();
 ```
 
-## Configuration
+See [Environment Configuration Guide](./docs/ENVIRONMENT.md) for complete documentation.
 
-### Environment Variables
-
-The following environment variables can be used to configure the tool:
-
-```env
-# Required
-NOTION_API_KEY=secret_your_integration_token_here
-
-# Optional defaults
-NOTION_DEFAULT_PAGE_ID=your-default-page-id
-NOTION_LOG_LEVEL=info
-NOTION_VERBOSE=false
-NOTION_DEBUG=false
-```
-
-### Configuration Files
-
-You can also use a `.env` file in your project root for configuration:
-
-```env
-# .env file
-NOTION_API_KEY=secret_your_integration_token_here
-NOTION_DEFAULT_PAGE_ID=abc123def456ghi789
-```
-
-### Programmatic Configuration
-
-```typescript
-import { createConfig, createSyncEngine } from 'notion-markdown';
-
-// Load configuration from environment
-const config = createConfig();
-
-// Or create with explicit values
-const syncEngine = createSyncEngine('your-api-key');
-
-// Custom configuration for advanced usage
-import { APIConfig, SyncEngine } from 'notion-markdown';
-
-const customConfig = APIConfig.fromEnvironment();
-customConfig.setNotionApiKey('your-api-key');
-
-const engine = new SyncEngine(customConfig);
-```
-
-## Error Handling
-
-The library provides clear error messages and helpful suggestions:
+### CLI Usage
 
 ```bash
-❌ Sync failed: Invalid page ID format
+# Upload markdown to a page
+notion-markdown sync document.md --page-id your-page-id
 
-💡 Suggestions:
-  1. Verify the page ID is correct (32 characters, no dashes)
-  2. Ensure the integration has access to the page
-  3. Check that the page exists and is accessible
+# Upload to database with frontmatter
+notion-markdown upload-to-database document.md --database-id your-database-id
 
-🔍 Details:
-  File: document.md
-  Page ID: invalid-id
-  Code: INVALID_PAGE_ID
+# Validate markdown
+notion-markdown validate document.md
+
+# Inspect database schema
+notion-markdown inspect-database --database-id your-database-id
 ```
 
-Common error scenarios:
-- **Invalid API Key**: Check your integration token
-- **Page Access**: Ensure integration is connected to the page
-- **File Not Found**: Verify the markdown file path
-- **Parse Errors**: Check markdown syntax and formatting
+## 🗃️ Database Upload with Frontmatter
 
-## Development
+Create markdown files with YAML frontmatter for automatic property mapping:
 
-### Getting Started
-
-```bash
-# Clone and install dependencies
-git clone <repository-url>
-cd notion-markdown
-npm install
-
-# Build the project
-npm run build
-
-# Run in development mode
-npm run dev
-```
-
-### Testing
-
-```bash
-# Run all tests
-npm test
-
-# Run tests in watch mode for development
-npm run test:watch
-
-# Type checking only
-npm run typecheck
-```
-
-### Contributing
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/my-feature`
-3. Make your changes and add tests
-4. Run tests and type checking: `npm test && npm run typecheck`
-5. Commit your changes: `git commit -am 'Add my feature'`
-6. Push to the branch: `git push origin feature/my-feature`
-7. Create a Pull Request
-
-## Examples
-
-### 📤 Upload Demos
-
-#### Basic File Upload
-
-```bash
-# Upload a README file to a Notion page
-npm run start sync -f README.md -p your-page-id
-```
-
-#### Database Upload with Frontmatter
-
-```bash
-# Create a markdown file with frontmatter
-cat > example.md << 'EOF'
+```markdown
 ---
-title: "Project Status Report"
+title: "Project Update"
 status: "In Progress"
 priority: "High"
 due_date: "2025-12-31"
 tags: ["urgent", "project"]
 completed: false
+score: 95
+url: "https://example.com"
+email: "contact@example.com"
 ---
 
-# Project Status Report
+# Project Content
 
-## Overview
-This project is progressing well with the following updates:
+Your markdown content here will become the page content...
 
-- ✅ Phase 1 completed
-- 🔄 Phase 2 in progress
-- 📅 Phase 3 scheduled
-
-## Next Steps
-1. Complete testing phase
-2. Deploy to staging
-3. User acceptance testing
-EOF
-
-# Upload to database with property mapping
-npm run start upload-to-database -f example.md -d database-id
+## Features Completed
+- [x] Database integration
+- [x] Frontmatter parsing
+- [ ] Advanced validation
 ```
 
-### 📥 Download & Sync Demos
+### Property Type Mapping
 
-#### Round-trip Upload/Download
+| Frontmatter Type | Notion Property Types | Example |
+|------------------|----------------------|---------|
+| `string` | `title`, `rich_text`, `url`, `email`, `phone_number` | `"Text value"` |
+| `number` | `number` | `42` |
+| `boolean` | `checkbox` | `true` |
+| `Date/ISO string` | `date` | `"2025-12-31"` |
+| `string[]` | `multi_select` | `["tag1", "tag2"]` |
+| `string` (predefined) | `select` | `"In Progress"` |
+
+## 📚 API Reference
+
+### Core Functions
+
+#### `uploadToDatabase(request)`
+Upload markdown with frontmatter to a Notion database.
 
 ```javascript
-import {
-  syncMarkdownToNotion,
-  DatabaseService,
-  PropertyTypeMapper
-} from 'notion-markdown';
-
-// Upload to database demo
-async function uploadToDatabase() {
-  const databaseService = new DatabaseService({
-    apiKey: process.env.NOTION_API_KEY
-  });
-
-  // Create markdown with Korean properties
-  const markdownContent = `---
-이름: "한국어 프로젝트"
-상태: "진행중"
-우선순위: "높음"
-완료여부: false
----
-
-# 한국어 프로젝트 문서
-
-이것은 한국어 속성을 가진 프로젝트 문서입니다.
-
-## 주요 기능
-- 다국어 속성 지원
-- 자동 타입 매핑
-- 검증 및 오류 처리
-`;
-
-  const result = await databaseService.uploadMarkdownToDatabase({
-    databaseId: 'your-database-id',
-    markdownContent,
-    filename: 'korean-project.md'
-  });
-
-  console.log('📤 Upload Result:', {
-    success: result.success,
-    pageId: result.page?.id,
-    properties: result.page?.properties
-  });
-}
-
-// Download and validate demo
-async function downloadAndValidate() {
-  const databaseService = new DatabaseService({
-    apiKey: process.env.NOTION_API_KEY
-  });
-
-  // Get database schema
-  const schemaResult = await databaseService.getDatabaseSchema('database-id');
-
-  if (schemaResult.success) {
-    console.log('📥 Database Schema:', {
-      title: schemaResult.data.title,
-      properties: schemaResult.data.getProperties().map(p => ({
-        name: p.name,
-        type: p.type
-      }))
-    });
+const result = await uploadToDatabase({
+  filePath: './document.md',
+  databaseId: 'your-database-id',
+  options: {
+    validateProperties: true,
+    dryRun: false,
+    propertyMappings: {
+      'custom_field': 'Database Property Name'
+    }
   }
-
-  // Validate frontmatter against schema
-  const frontmatter = {
-    '이름': '테스트 프로젝트',
-    '상태': '완료',
-    '우선순위': '중간'
-  };
-
-  const mappings = PropertyTypeMapper.mapPropertiesFromFrontmatter(
-    frontmatter,
-    schemaResult.data
-  );
-
-  console.log('🔍 Property Mappings:', mappings);
-}
-
-// Run demos
-uploadToDatabase().then(() => downloadAndValidate());
+});
 ```
 
-### Batch Processing
+#### `syncMarkdownToNotion(options)`
+Upload markdown content to a Notion page.
 
 ```javascript
-import { syncMarkdownToNotion, DatabaseService } from 'notion-markdown';
-
-// Batch upload multiple files
-async function batchUpload() {
-  const files = [
-    { path: 'docs/api.md', pageId: 'api-page-id' },
-    { path: 'docs/guide.md', pageId: 'guide-page-id' },
-    { path: 'docs/faq.md', pageId: 'faq-page-id' }
-  ];
-
-  const results = await Promise.all(
-    files.map(async ({ path, pageId }) => {
-      try {
-        const result = await syncMarkdownToNotion({
-          markdownPath: path,
-          notionPageId: pageId,
-          notionApiKey: process.env.NOTION_API_KEY
-        });
-        return { path, success: true, blocks: result.blocksCreated };
-      } catch (error) {
-        return { path, success: false, error: error.message };
-      }
-    })
-  );
-
-  const successful = results.filter(r => r.success);
-  console.log(`📤 Uploaded ${successful.length}/${results.length} files`);
-
-  results.forEach(result => {
-    if (result.success) {
-      console.log(`  ✅ ${result.path} - ${result.blocks} blocks`);
-    } else {
-      console.log(`  ❌ ${result.path} - ${result.error}`);
-    }
-  });
-}
-
-// Batch database upload with different property mappings
-async function batchDatabaseUpload() {
-  const databaseService = new DatabaseService({
-    apiKey: process.env.NOTION_API_KEY
-  });
-
-  const documents = [
-    {
-      content: `---
-title: "API Documentation"
-category: "Development"
-priority: "High"
----
-# API Documentation
-...`,
-      filename: 'api-docs.md'
-    },
-    {
-      content: `---
-title: "User Guide"
-category: "Documentation"
-priority: "Medium"
----
-# User Guide
-...`,
-      filename: 'user-guide.md'
-    }
-  ];
-
-  for (const doc of documents) {
-    const result = await databaseService.uploadMarkdownToDatabase({
-      databaseId: 'your-database-id',
-      markdownContent: doc.content,
-      filename: doc.filename
-    });
-
-    console.log(`📄 ${doc.filename}:`, {
-      success: result.success,
-      pageId: result.page?.id,
-      errors: result.validationErrors.getAllErrors()
-    });
-  }
-}
-
-batchUpload().then(() => batchDatabaseUpload());
+const result = await syncMarkdownToNotion({
+  markdownContent: '# Hello World\n\nThis is a test.',
+  notionPageId: 'page-id-here',
+  notionApiKey: 'your-api-key',
+  overwrite: true,
+  validateBeforeSync: true
+});
 ```
 
-### Custom Validation
+#### `validateMarkdown(options)`
+Validate markdown content and Notion connectivity.
 
 ```javascript
-import { validateMarkdown, DatabaseService, PropertyTypeMapper } from 'notion-markdown';
+const validation = await validateMarkdown({
+  markdownPath: './document.md',
+  notionApiKey: process.env.NOTION_API_KEY,
+  strictMarkdown: true,
+  notionCompatibility: true
+});
 
-// Validate file before upload
-async function validateBeforeUpload() {
-  const result = await validateMarkdown({
-    markdownPath: 'document.md',
-    strictMarkdown: true,
-    notionCompatibility: true,
-    notionApiKey: process.env.NOTION_API_KEY
-  });
-
-  if (!result.isValid) {
-    console.error('❌ Validation errors:', result.errors);
-    return false;
-  }
-
-  console.log('✅ Markdown validation passed');
-  return true;
+if (!validation.isValid) {
+  console.log('Issues found:');
+  validation.errors.forEach(error => console.log(`❌ ${error}`));
+  validation.warnings.forEach(warning => console.log(`⚠️  ${warning}`));
 }
-
-// Validate database properties
-async function validateDatabaseProperties() {
-  const databaseService = new DatabaseService({
-    apiKey: process.env.NOTION_API_KEY
-  });
-
-  // Get schema
-  const schemaResult = await databaseService.getDatabaseSchema('database-id');
-  if (!schemaResult.success) {
-    console.error('❌ Schema fetch failed:', schemaResult.error);
-    return;
-  }
-
-  // Test property mappings
-  const testFrontmatter = {
-    'title': 'Test Document',
-    'status': 'Draft',
-    'priority': 'Low',
-    'due_date': '2025-06-01',
-    'tags': ['test', 'validation'],
-    'completed': false
-  };
-
-  const mappings = PropertyTypeMapper.mapPropertiesFromFrontmatter(
-    testFrontmatter,
-    schemaResult.data
-  );
-
-  console.log('🔍 Property Validation Results:');
-  Object.entries(mappings).forEach(([key, result]) => {
-    if (result.success) {
-      console.log(`  ✅ ${key}: ${result.propertyValue?.getValue()}`);
-    } else {
-      console.log(`  ❌ ${key}: ${result.error}`);
-    }
-
-    if (result.warnings?.length) {
-      result.warnings.forEach(warning => {
-        console.log(`  ⚠️  ${key}: ${warning}`);
-      });
-    }
-  });
-}
-
-// Run validation demos
-validateBeforeUpload()
-  .then(valid => valid && validateDatabaseProperties());
 ```
 
-### Real-time Monitoring Demo
+### Advanced Usage
+
+#### Progress Tracking
+```javascript
+import { SyncEngine } from '@context-action/notion-markdown';
+
+const engine = SyncEngine.create(apiKey);
+
+const result = await engine.sync(request, (progress) => {
+  console.log(`${progress.stage}: ${progress.progress}% - ${progress.message}`);
+});
+```
+
+#### Database Schema Inspection
+```javascript
+import { getDatabaseSchema } from '@context-action/notion-markdown';
+
+const schema = await getDatabaseSchema(databaseId, apiKey);
+
+if (schema.success) {
+  console.log(`📊 Database: ${schema.title}`);
+  schema.properties.forEach(prop => {
+    console.log(`  📋 ${prop.name}: ${prop.type}`);
+  });
+}
+```
+
+## 🛠️ CLI Commands
+
+### Page Operations
+```bash
+# Upload to page
+notion-markdown sync <file> --page-id <id> [options]
+
+# Options:
+#   --overwrite          Replace existing content
+#   --dry-run           Test without uploading
+#   --validate          Validate before upload
+```
+
+### Database Operations
+```bash
+# Upload to database
+notion-markdown upload-to-database <file> --database-id <id> [options]
+
+# Inspect database schema
+notion-markdown inspect-database --database-id <id>
+
+# Validate frontmatter
+notion-markdown validate-database --database-id <id> --yaml <content>
+
+# Generate test data
+notion-markdown generate-test-data --database-id <id>
+```
+
+### Validation & Testing
+```bash
+# Validate markdown
+notion-markdown validate <file> [options]
+
+# Test connection
+notion-markdown test-connection
+```
+
+## 🏗️ Architecture
+
+Built with clean architecture principles for maintainability and extensibility:
+
+```
+📁 lib/notion-markdown/
+├── 🧠 core/              # Domain models and types
+│   ├── 📊 models/        # Data models (MarkdownFile, NotionPage, etc.)
+│   ├── 🏷️ types/         # Shared TypeScript interfaces
+│   └── 🔌 interfaces/    # Adapter contracts
+├── ⚙️ services/          # Business logic services
+│   ├── 🔄 sync/          # Sync engine and validation
+│   ├── 📝 markdown/      # Markdown processing
+│   └── 🗃️ database/      # Database operations
+├── 🔗 adapters/          # External API adapters
+│   └── 📡 notion-official/ # Notion API client
+└── 💻 cli/               # Command-line interface
+```
+
+### Key Components
+
+- **🚀 SyncEngine**: Core synchronization with progress tracking
+- **🗃️ DatabaseService**: Database operations and schema management
+- **📝 MarkdownParserService**: Markdown parsing and validation
+- **📡 NotionClientService**: Notion API communication
+- **🛡️ ValidationEngine**: Content and schema validation
+- **🏷️ FrontmatterParser**: YAML frontmatter processing
+
+## ⚠️ Error Handling
+
+Comprehensive error handling with detailed context:
 
 ```javascript
-import { DatabaseService } from 'notion-markdown';
+try {
+  const result = await uploadToDatabase(request);
 
-// Monitor upload progress
-async function monitorUpload() {
-  const databaseService = new DatabaseService({
-    apiKey: process.env.NOTION_API_KEY,
-    enableLogging: true
-  });
+  if (!result.success) {
+    const { code, message, context } = result.error;
 
-  const markdownContent = `---
-title: "Live Upload Demo"
-status: "Processing"
-created_at: "${new Date().toISOString()}"
----
-
-# Live Upload Demonstration
-
-This document demonstrates real-time upload monitoring.
-
-## Progress
-- [x] Document created
-- [x] Properties validated
-- [ ] Upload in progress
-- [ ] Upload completed
-`;
-
-  console.log('🚀 Starting monitored upload...');
-
-  try {
-    const result = await databaseService.uploadMarkdownToDatabase({
-      databaseId: 'your-database-id',
-      markdownContent,
-      filename: 'live-demo.md',
-      validateOnly: false
-    });
-
-    if (result.success) {
-      console.log('✅ Upload completed successfully!');
-      console.log(`📄 Page ID: ${result.page?.id}`);
-      console.log(`🔗 Page URL: https://notion.so/${result.page?.id?.replace(/-/g, '')}`);
-    } else {
-      console.error('❌ Upload failed:', result.validationErrors.getAllErrors());
+    switch (code) {
+      case 'MISSING_FRONTMATTER':
+        console.log('💡 Add YAML frontmatter to your markdown file');
+        break;
+      case 'PROPERTY_VALIDATION_FAILED':
+        console.log('📋 Check your frontmatter properties');
+        console.log('Context:', context);
+        break;
+      case 'DATABASE_NOT_FOUND':
+        console.log('🔍 Verify your database ID and permissions');
+        break;
+      default:
+        console.log(`❌ ${message}`);
     }
-  } catch (error) {
-    console.error('💥 Upload error:', error.message);
   }
+} catch (error) {
+  console.error('💥 Unexpected error:', error.message);
 }
-
-monitorUpload();
 ```
 
-## Troubleshooting
+### Common Error Codes
 
-### Common Issues
+| Code | Description | Solution |
+|------|-------------|----------|
+| `MISSING_FRONTMATTER` | Database upload requires frontmatter | Add YAML frontmatter to your markdown |
+| `PROPERTY_VALIDATION_FAILED` | Invalid frontmatter properties | Check property names and types |
+| `FILE_NOT_FOUND` | Markdown file not found | Verify file path |
+| `UNAUTHORIZED` | Invalid Notion API key | Check your API key |
+| `DATABASE_NOT_FOUND` | Database not accessible | Verify database ID and permissions |
 
-**"Invalid API key"**
-- Verify your integration token from [Notion Developers](https://www.notion.so/my-integrations)
-- Check that NOTION_API_KEY environment variable is set correctly
-- Ensure the token starts with `secret_`
+## 🧪 Development
 
-**"Page not found" or "Access denied"**
-- Make sure the integration is connected to the target page
-- In Notion, go to page → Share → Add connection → Select your integration
-- Verify the page ID is correct (32 character string)
+### Setup
+```bash
+git clone <repository>
+cd notion-markdown
+npm install
+cp .env.sample .env
+# Edit .env with your Notion API key
+```
 
-**"File not found"**
-- Check the file path is correct and accessible
-- Ensure the file has `.md` extension
-- Verify file permissions allow reading
+### Available Scripts
+```bash
+npm run build          # 📦 Build the project
+npm run dev            # 🔄 Build in watch mode
+npm run test           # 🧪 Run all tests
+npm run test:unit      # 🔬 Run unit tests
+npm run test:integration # 🔗 Run integration tests
+npm run test:contract  # 📋 Run contract tests
+npm run lint           # 🧹 Lint code
+npm run lint:fix       # 🔧 Fix lint issues
+npm run typecheck      # 🏷️ Type checking
+npm run quality        # ✅ Run all quality checks
+```
 
-**"Markdown parsing errors"**
-- Check markdown syntax is valid
-- Use `npm run start validate -f your-file.md` to identify issues
-- Ensure proper heading structure (start with #)
+### Testing Strategy
+- **🔬 Unit Tests**: Business logic and models
+- **🔗 Integration Tests**: Real Notion API interactions
+- **📋 Contract Tests**: API contract validation
+- **🎯 TDD Approach**: Tests before implementation
 
-## License
+## 📖 Documentation
 
-MIT License - see [LICENSE](LICENSE) for details.
+### Core Documentation
+- **[📦 Bundled API Documentation](./docs/BUNDLED_API_DOCUMENTATION.md)** - Complete bundled API reference with examples
+- **[✅ Bundled API Success Criteria](./docs/BUNDLED_API_SUCCESS_CRITERIA.md)** - Testing results and success verification
+- **[🌍 Environment Configuration Guide](./docs/ENVIRONMENT.md)** - Centralized environment management
 
-## Support
+### Additional Resources
+- **[🏗️ Architecture Guide](./CLAUDE.md)** - Technical architecture details
+- **[💻 Examples](./examples/)** - Usage examples for different scenarios
 
-- 🐛 **Issues**: Report bugs and request features
-- 💬 **Questions**: Ask questions about usage and integration
-- 📖 **Documentation**: This README covers all core functionality
+## 🤝 Contributing
+
+We welcome contributions! Please see our contributing guidelines:
+
+1. 🍴 Fork the repository
+2. 🌟 Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. ✍️ Make your changes with tests
+4. ✅ Run quality checks (`npm run quality`)
+5. 📤 Submit a pull request
+
+### Development Guidelines
+
+- 🧪 **Test-Driven Development**: Write tests first
+- 🏗️ **Clean Architecture**: Follow existing patterns
+- 🏷️ **Type Safety**: Maintain TypeScript coverage
+- 📚 **Documentation**: Update docs for new features
+- 🛡️ **Backward Compatibility**: Don't break existing APIs
+
+## 📄 License
+
+MIT License. See [LICENSE](./LICENSE) for details.
+
+## 🆘 Support & Links
+
+- **📚 [API Documentation](./docs/API.md)**
+- **🐛 [Report Issues](https://github.com/your-username/notion-markdown/issues)**
+- **💬 [Discussions](https://github.com/your-username/notion-markdown/discussions)**
+- **📦 [npm Package](https://www.npmjs.com/package/notion-markdown)**
+- **⭐ [GitHub Repository](https://github.com/your-username/notion-markdown)**
+
+## 🙏 Acknowledgments
+
+- **[Notion API](https://developers.notion.com/)** - For the powerful API
+- **[TypeScript](https://www.typescriptlang.org/)** - For type safety
+- **[Vitest](https://vitest.dev/)** - For fast testing
+- **[Rollup](https://rollupjs.org/)** - For efficient bundling
 
 ---
 
-**notion-markdown** - Simple, reliable markdown-to-Notion synchronization
+**🚀 Built with ❤️ for seamless Notion integration**
+
+*Made by developers, for developers who love organized documentation and seamless workflows.*

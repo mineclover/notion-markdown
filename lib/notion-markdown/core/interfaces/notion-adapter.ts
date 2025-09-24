@@ -42,6 +42,68 @@ export interface NotionAdapterOptions {
 /**
  * Core interface that all Notion SDK adapters must implement
  */
+/**
+ * Environment configuration adapter interface
+ * Provides centralized and consistent access to environment variables
+ */
+export interface IEnvironmentAdapter {
+  // Core environment access
+  get(key: string): string | undefined;
+  get(key: string, defaultValue: string): string;
+  getRequired(key: string): string;
+
+  // Type-safe getters
+  getString(key: string, defaultValue?: string): string | undefined;
+  getNumber(key: string, defaultValue?: number): number | undefined;
+  getBoolean(key: string, defaultValue?: boolean): boolean | undefined;
+  getStringArray(key: string, defaultValue?: string[]): string[] | undefined;
+
+  // Validation and checking
+  has(key: string): boolean;
+  validate(keys: string[]): { valid: boolean; missing: string[] };
+  
+  // Configuration sections
+  getNotionConfig(): NotionEnvironmentConfig;
+  getMarkdownConfig(): MarkdownEnvironmentConfig;
+  getSyncConfig(): SyncEnvironmentConfig;
+}
+
+/**
+ * Environment configuration sections
+ */
+export interface NotionEnvironmentConfig {
+  apiKey?: string;
+  apiVersion?: string;
+  baseUrl?: string;
+  timeout?: number;
+  retryAttempts?: number;
+  retryDelay?: number;
+  rateLimitingEnabled?: boolean;
+  requestLoggingEnabled?: boolean;
+}
+
+export interface MarkdownEnvironmentConfig {
+  preserveFormatting?: boolean;
+  strictMarkdown?: boolean;
+  maxFileSize?: number;
+  defaultCodeLanguage?: string;
+  enableTables?: boolean;
+  enableCheckboxes?: boolean;
+  imageHandling?: string;
+  unsupportedElements?: string;
+}
+
+export interface SyncEnvironmentConfig {
+  overwriteExisting?: boolean;
+  validateBeforeSync?: boolean;
+  dryRun?: boolean;
+  createBackup?: boolean;
+  batchSize?: number;
+  parallelUploads?: boolean;
+  continueOnError?: boolean;
+}
+
+
 export interface INotionAdapter {
   // Connection management
   testConnection(): Promise<{ success: boolean; responseTime?: number; message?: string }>;

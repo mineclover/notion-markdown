@@ -7,7 +7,7 @@
 import { RichText, NotionBlockType } from './notion-block.js';
 
 export interface MarkdownElement {
-  type: 'heading' | 'paragraph' | 'code' | 'list_item' | 'quote' | 'image' | 'divider' | 'table' | 'table_row' | 'checkbox' | 'callout' | 'toggle' | 'embed';
+  type: 'heading' | 'paragraph' | 'code' | 'list_item' | 'quote' | 'image' | 'divider' | 'table' | 'table_row' | 'checkbox' | 'callout' | 'toggle' | 'embed' | 'video' | 'audio' | 'file' | 'bookmark' | 'equation';
   level?: number; // For headings (1-6) and lists (nesting level)
   content: string;
   language?: string; // For code blocks
@@ -20,6 +20,7 @@ export interface MarkdownElement {
   tableHeaders?: string[]; // For tables
   tableRows?: string[][]; // For table data
   children?: MarkdownElement[]; // For nested elements like toggles
+  filename?: string; // For files
   metadata?: {
     lineNumber?: number;
     rawMarkdown?: string;
@@ -553,6 +554,90 @@ export class ConversionMapping {
           (!this.options.linkValidation || this.isValidUrl(element.url)),
       },
 
+      // Video files (Priority: MEDIUM)
+      {
+        markdownType: 'video',
+        notionType: 'video',
+        priority: 60,
+        matcher: /^!\[([^\]]*)\]\(([^)]+\.(mp4|webm|ogg|mov|avi))\)$/i,
+        converter: (element) => ({
+          type: 'video',
+          video: {
+            type: 'external',
+            external: { url: element.url || '' },
+            caption: element.alt ? [this.createRichText(element.alt)] : [],
+          }
+        }),
+        validator: (element) => !!element.url && this.isValidVideoUrl(element.url),
+      },
+
+      // Audio files (Priority: MEDIUM)
+      {
+        markdownType: 'audio',
+        notionType: 'audio',
+        priority: 50,
+        matcher: /^!\[([^\]]*)\]\(([^)]+\.(mp3|wav|ogg|m4a|aac))\)$/i,
+        converter: (element) => ({
+          type: 'audio',
+          audio: {
+            type: 'external',
+            external: { url: element.url || '' },
+            caption: element.alt ? [this.createRichText(element.alt)] : [],
+          }
+        }),
+        validator: (element) => !!element.url && (!this.options.linkValidation || this.isValidUrl(element.url)),
+      },
+
+      // Files (Priority: MEDIUM)
+      {
+        markdownType: 'file',
+        notionType: 'file',
+        priority: 50,
+        matcher: /^\[([^\]]+)\]\(([^)]+\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|zip|rar))\)$/i,
+        converter: (element) => ({
+          type: 'file',
+          file: {
+            type: 'external',
+            external: { url: element.url || '' },
+            caption: element.filename ? [this.createRichText(element.filename)] : [],
+          }
+        }),
+        validator: (element) => !!element.url && (!this.options.linkValidation || this.isValidUrl(element.url)),
+      },
+
+      // Bookmarks (Priority: LOW)
+      {
+        markdownType: 'bookmark',
+        notionType: 'bookmark',
+        priority: 50,
+        matcher: /^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/,
+        converter: (element) => ({
+          type: 'bookmark',
+          bookmark: {
+            url: element.url || element.content,
+            caption: []
+          }
+        }),
+        validator: (element) =>
+          !!element.url &&
+          (!this.options.linkValidation || this.isValidUrl(element.url)),
+      },
+
+      // Equations (Priority: HIGH)
+      {
+        markdownType: 'equation',
+        notionType: 'equation',
+        priority: 80,
+        matcher: /^\$\$([\s\S]+?)\$\$$/,
+        converter: (element) => ({
+          type: 'equation',
+          equation: {
+            expression: element.content.replace(/^\$\$|\$\$$/g, '').trim()
+          }
+        }),
+        validator: (element) => !!element.content && element.content.length > 0,
+      },
+
       // Paragraphs (default, lowest priority)
       {
         markdownType: 'paragraph',
@@ -943,7 +1028,64 @@ export class ConversionMapping {
       };
     }
 
-    // Images
+    // Equations (before images to catch math expressions)
+    const equationMatch = trimmed.match(/^\$\$([\s\S]+?)\$\$$/);
+    if (equationMatch) {
+      return {
+        type: 'equation',
+        content: equationMatch[1].trim(),
+        metadata: { lineNumber, indentLevel }
+      };
+    }
+
+    // Video files (must come before regular images)
+    const videoMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)]+\.(mp4|webm|ogg|mov|avi))\)$/i);
+    if (videoMatch) {
+      return {
+        type: 'video',
+        content: videoMatch[1],
+        alt: videoMatch[1],
+        url: videoMatch[2],
+        metadata: { lineNumber, indentLevel }
+      };
+    }
+
+    // Audio files (must come before regular images)
+    const audioMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)]+\.(mp3|wav|ogg|m4a|aac))\)$/i);
+    if (audioMatch) {
+      return {
+        type: 'audio',
+        content: audioMatch[1],
+        alt: audioMatch[1],
+        url: audioMatch[2],
+        metadata: { lineNumber, indentLevel }
+      };
+    }
+
+    // File links (must come before regular links)
+    const fileMatch = trimmed.match(/^\[([^\]]+)\]\(([^)]+\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|zip|rar))\)$/i);
+    if (fileMatch) {
+      return {
+        type: 'file',
+        content: fileMatch[1],
+        filename: fileMatch[1],
+        url: fileMatch[2],
+        metadata: { lineNumber, indentLevel }
+      };
+    }
+
+    // Bookmarks (regular HTTP/HTTPS links)
+    const bookmarkMatch = trimmed.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
+    if (bookmarkMatch) {
+      return {
+        type: 'bookmark',
+        content: bookmarkMatch[1],
+        url: bookmarkMatch[2],
+        metadata: { lineNumber, indentLevel }
+      };
+    }
+
+    // Images (regular images, should come after video/audio)
     const imageMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
     if (imageMatch) {
       return {
@@ -1053,13 +1195,36 @@ export class ConversionMapping {
   private isValidUrl(url: string): boolean {
     if (!this.options.linkValidation) return true;
     if (!this.options.urlPattern) return true;
-    
+
     try {
       new URL(url);
       return this.options.urlPattern.test(url);
     } catch {
       return false;
     }
+  }
+
+  /**
+   * Check if a URL is a valid video URL
+   */
+  private isValidVideoUrl(url: string): boolean {
+    if (!this.isValidUrl(url)) return false;
+
+    const videoExtensions = ['.mp4', '.webm', '.ogg', '.mov', '.avi', '.mkv'];
+    const lowercaseUrl = url.toLowerCase();
+
+    // Check for direct video file URLs
+    if (videoExtensions.some(ext => lowercaseUrl.includes(ext))) {
+      return true;
+    }
+
+    // Check for common video platforms
+    const videoPlatforms = [
+      'youtube.com', 'youtu.be', 'vimeo.com', 'dailymotion.com',
+      'twitch.tv', 'streamable.com', 'wistia.com'
+    ];
+
+    return videoPlatforms.some(platform => lowercaseUrl.includes(platform));
   }
 
   private extractPlainText(richText: RichText[] = []): string {

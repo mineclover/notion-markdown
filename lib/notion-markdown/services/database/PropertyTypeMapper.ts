@@ -232,7 +232,7 @@ export class PropertyTypeMapper {
     // Check property mappings
     if (propertyMappings) {
       for (const [frontmatterKey, schemaProperty] of Object.entries(propertyMappings)) {
-        if (!frontmatter.hasOwnProperty(frontmatterKey)) {
+        if (!Object.prototype.hasOwnProperty.call(frontmatter, frontmatterKey)) {
           warnings.push(`Mapped property '${frontmatterKey}' not found in frontmatter`);
         }
 
@@ -525,7 +525,7 @@ export class PropertyTypeMapper {
    * Check if string looks like a phone number
    */
   private static looksLikePhoneNumber(value: string): boolean {
-    const phoneRegex = /^[\+]?[\d\s\-\(\)]{10,}$/;
+    const phoneRegex = /^[+]?[\d\s\-()]{10,}$/;
     return phoneRegex.test(value) && value.replace(/\D/g, '').length >= 10;
   }
 

@@ -9,10 +9,16 @@ import { config } from 'dotenv';
 // Ensure environment variables are loaded before tests run
 config();
 
-// Verify critical environment variables are available
+// Set up default test environment variables if not present
 if (!process.env.NOTION_API_KEY) {
   console.warn('⚠️ NOTION_API_KEY not found in environment variables');
-  console.warn('Some integration tests may fail');
+  console.warn('Setting default test API key for contract tests');
+  process.env.NOTION_API_KEY = 'secret_test-api-key-for-contract-tests-12345678';
+}
+
+// Set other test defaults
+if (!process.env.NODE_ENV) {
+  process.env.NODE_ENV = 'test';
 }
 
 // Rate limiting configuration for Notion API

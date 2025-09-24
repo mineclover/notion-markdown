@@ -568,12 +568,14 @@ export class DatabaseValidator extends Validator {
         return '42';
       case 'checkbox':
         return 'true';
-      case 'select':
+      case 'select': {
         const options = property.config?.options;
         return options && options.length > 0 ? `"${options[0].name}"` : '"Option Name"';
-      case 'multi_select':
+      }
+      case 'multi_select': {
         const multiOptions = property.config?.options;
         return multiOptions && multiOptions.length > 0 ? `["${multiOptions[0].name}"]` : '["Tag1", "Tag2"]';
+      }
       case 'date':
         return '"2025-12-31"';
       case 'url':

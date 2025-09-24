@@ -270,17 +270,19 @@ export class InspectDatabaseCommand {
       case 'checkbox':
         return 'true';
 
-      case 'select':
+      case 'select': {
         const selectOptions = property.config?.options;
         return selectOptions && selectOptions.length > 0
           ? `"${selectOptions[0].name}"`
           : '"Option Name"';
+      }
 
-      case 'multi_select':
+      case 'multi_select': {
         const multiOptions = property.config?.options;
         return multiOptions && multiOptions.length > 0
           ? `["${multiOptions[0].name}"]`
           : '["Tag1", "Tag2"]';
+      }
 
       case 'date':
         return '"2025-12-31"';

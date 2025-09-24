@@ -383,9 +383,10 @@ export class NotionBlock {
       case 'heading_3':
         return `### ${plainText}`;
       
-      case 'code':
+      case 'code': {
         const language = this._content.code?.language || '';
         return `\`\`\`${language}\n${plainText}\n\`\`\``;
+      }
       
       case 'bulleted_list_item':
         return `- ${plainText}`;
@@ -396,23 +397,26 @@ export class NotionBlock {
       case 'quote':
         return `> ${plainText}`;
       
-      case 'to_do':
+      case 'to_do': {
         const checked = this._content.to_do?.checked ? 'x' : ' ';
         return `- [${checked}] ${plainText}`;
+      }
       
       case 'divider':
         return '---';
       
-      case 'image':
-        const imageUrl = this._content.image?.external?.url || 
+      case 'image': {
+        const imageUrl = this._content.image?.external?.url ||
                         this._content.image?.file?.url || '';
         const caption = this._content.image?.caption ?
                        this.extractRichTextContent(this._content.image.caption) : '';
         return `![${caption}](${imageUrl})`;
+      }
       
-      case 'callout':
+      case 'callout': {
         const icon = this._content.callout?.icon?.emoji || '💡';
         return `${icon} ${plainText}`;
+      }
       
       case 'embed':
         return `[Embed](${this._content.embed?.url || ''})`;
@@ -1193,7 +1197,7 @@ export class NotionBlock {
    */
   public static parseMarkdownToRichText(markdown: string): RichText[] {
     const richTextArray: RichText[] = [];
-    let currentPos = 0;
+    const currentPos = 0;
 
     // Enhanced patterns for markdown parsing
     const patterns = [

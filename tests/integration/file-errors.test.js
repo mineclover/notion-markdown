@@ -8,8 +8,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
  * CRITICAL: These tests MUST FAIL before implementation exists
  */
 describe('File Validation Error Integration', () => {
-    let validator = null;
-    let syncEngine = null;
+    const validator = null;
+    const syncEngine = null;
     beforeEach(async () => {
         // These will fail until implementation exists
         expect(validator).toBeDefined();

@@ -445,7 +445,7 @@ export class BlockConverterService {
 
   private parseRichText(text: string, options: Required<RichTextOptions>): RichText[] {
     const richText: RichText[] = [];
-    let currentPos = 0;
+    const currentPos = 0;
 
     // Simple parsing for common markdown formatting
     const patterns = [

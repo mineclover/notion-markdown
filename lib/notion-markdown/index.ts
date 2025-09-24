@@ -31,6 +31,10 @@ export { SchemaIntrospectionService } from './services/database/SchemaIntrospect
 // Adapters
 export { NotionClientService } from './adapters/notion-official/client.js';
 export { createNotionAdapter, getAvailableAdapters } from './adapters/factory.js';
+export { EnvironmentAdapter, defaultEnvironmentAdapter } from './adapters/environment/environment-adapter.js';
+
+// Interfaces
+export { IEnvironmentAdapter } from './core/interfaces/notion-adapter.js';
 
 // Core Sync Logic
 export { SyncEngine, SyncRequest, SyncResult, SyncOptions } from './services/sync/sync-engine.js';
@@ -38,6 +42,7 @@ export { Validator, ValidationResult } from './services/sync/validator.js';
 
 // Import for use in implementation
 import * as fs from 'fs';
+import { EnvironmentAdapter, defaultEnvironmentAdapter } from './adapters/environment/environment-adapter.js';
 import { APIConfig } from './core/models/api-config.js';
 import { SyncEngine, SyncRequest } from './services/sync/sync-engine.js';
 import { Validator } from './services/sync/validator.js';
@@ -344,16 +349,7 @@ export async function testNotionConnection(apiKey: string): Promise<ConnectionTe
  */
 export async function sync(request: SyncRequestContract): Promise<SyncResponseContract> {
   try {
-    const apiKey = process.env.NOTION_API_KEY;
-    if (!apiKey) {
-      return {
-        success: false,
-        error: {
-          code: 'UNAUTHORIZED',
-          message: 'Invalid or missing Notion API key',
-        },
-      };
-    }
+    const apiKey = defaultEnvironmentAdapter.getRequired('NOTION_API_KEY');
 
     const result = await syncMarkdownToNotion({
       markdownPath: request.filePath,
@@ -385,6 +381,16 @@ export async function sync(request: SyncRequestContract): Promise<SyncResponseCo
     }
 
   } catch (error) {
+    if (error instanceof Error && error.message.includes('Required environment variable')) {
+      return {
+        success: false,
+        error: {
+          code: 'UNAUTHORIZED',
+          message: 'Invalid or missing Notion API key',
+        },
+      };
+    }
+
     return {
       success: false,
       error: {
@@ -750,8 +756,10 @@ export async function uploadToDatabase(request: DatabaseUploadRequest): Promise<
     }
 
     // Get API key from environment
-    const apiKey = process.env.NOTION_API_KEY;
-    if (!apiKey) {
+    let apiKey: string;
+    try {
+      apiKey = defaultEnvironmentAdapter.getRequired('NOTION_API_KEY');
+    } catch (error) {
       return {
         success: false,
         error: {

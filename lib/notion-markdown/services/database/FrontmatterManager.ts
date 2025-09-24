@@ -421,7 +421,7 @@ export class FrontmatterManager {
     }
 
     // Notion URL 패턴 매칭
-    const urlPattern = /https?:\/\/(?:www\.)?notion\.so\/(?:[^\/]+\/)?([a-f0-9]{32})/i;
+    const urlPattern = /https?:\/\/(?:www\.)?notion\.so\/(?:[^/]+\/)?([a-f0-9]{32})/i;
     const match = notionUrl.match(urlPattern);
 
     if (match && match[1]) {

@@ -138,17 +138,20 @@ export class HeadingBlockConverter implements BlockConverter {
 
   convert(block: any): string | null {
     switch (block.type) {
-      case 'heading_1':
+      case 'heading_1': {
         const h1Text = this.richTextExtractor.extractRichText(block.heading_1?.rich_text || []);
         return h1Text ? `# ${h1Text}` : null;
+      }
 
-      case 'heading_2':
+      case 'heading_2': {
         const h2Text = this.richTextExtractor.extractRichText(block.heading_2?.rich_text || []);
         return h2Text ? `## ${h2Text}` : null;
+      }
 
-      case 'heading_3':
+      case 'heading_3': {
         const h3Text = this.richTextExtractor.extractRichText(block.heading_3?.rich_text || []);
         return h3Text ? `### ${h3Text}` : null;
+      }
 
       default:
         return null;
@@ -172,18 +175,21 @@ export class ListBlockConverter implements BlockConverter {
 
   convert(block: any): string | null {
     switch (block.type) {
-      case 'bulleted_list_item':
+      case 'bulleted_list_item': {
         const bulletText = this.richTextExtractor.extractRichText(block.bulleted_list_item?.rich_text || []);
         return bulletText ? `- ${bulletText}` : null;
+      }
 
-      case 'numbered_list_item':
+      case 'numbered_list_item': {
         const numberedText = this.richTextExtractor.extractRichText(block.numbered_list_item?.rich_text || []);
         return numberedText ? `1. ${numberedText}` : null;
+      }
 
-      case 'to_do':
+      case 'to_do': {
         const todoText = this.richTextExtractor.extractRichText(block.to_do?.rich_text || []);
         const checked = block.to_do?.checked ? 'x' : ' ';
         return todoText ? `- [${checked}] ${todoText}` : null;
+      }
 
       default:
         return null;
@@ -207,19 +213,22 @@ export class SpecialBlockConverter implements BlockConverter {
 
   convert(block: any): string | null {
     switch (block.type) {
-      case 'quote':
+      case 'quote': {
         const quoteText = this.richTextExtractor.extractRichText(block.quote?.rich_text || []);
         return quoteText ? `> ${quoteText}` : null;
+      }
 
-      case 'code':
+      case 'code': {
         const codeText = this.richTextExtractor.extractRichText(block.code?.rich_text || []);
         const language = block.code?.language || '';
         return codeText ? `\`\`\`${language}\n${codeText}\n\`\`\`` : null;
+      }
 
-      case 'callout':
+      case 'callout': {
         const calloutText = this.richTextExtractor.extractRichText(block.callout?.rich_text || []);
         const icon = block.callout?.icon?.emoji || '💡';
         return calloutText ? `${icon} ${calloutText}` : null;
+      }
 
       case 'divider':
         return '---';

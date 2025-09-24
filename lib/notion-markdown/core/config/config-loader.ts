@@ -78,7 +78,7 @@ export class ConfigLoader {
   public static load(options: ConfigLoadOptions = {}): LoadedConfig {
     const sources: ConfigSource[] = [];
     const warnings: string[] = [];
-    let configData: Record<string, any> = {};
+    const configData: Record<string, any> = {};
 
     // 1. Load from .env files
     const envFiles = options.envFiles || this.DEFAULT_ENV_FILES;

@@ -70,6 +70,8 @@ export interface PageSearchRequest {
   pageSize?: number;
 }
 
+import { IEnvironmentAdapter } from '../../core/interfaces/notion-adapter.js';
+
 export class NotionClientService {
   protected client: Client;
   private options: Required<NotionClientOptions>;
@@ -81,7 +83,7 @@ export class NotionClientService {
     }
 
     this.options = {
-      apiVersion: process.env.NOTION_API_VERSION || '2022-06-28',
+      apiVersion: '2022-06-28',
       timeout: 30000,
       retryAttempts: 3,
       retryDelay: 1000,
@@ -535,6 +537,26 @@ export class NotionClientService {
       retryAttempts: notionConfig.retryAttempts,
       retryDelay: notionConfig.retryDelay,
       enableLogging: notionConfig.requestLoggingEnabled,
+    });
+  }
+
+  /**
+   * Create NotionClientService from environment adapter
+   */
+  public static fromEnvironment(envAdapter: IEnvironmentAdapter): NotionClientService {
+    const notionConfig = envAdapter.getNotionConfig();
+    
+    if (!notionConfig.apiKey) {
+      throw new Error('NOTION_API_KEY environment variable is required');
+    }
+    
+    return new NotionClientService({
+      apiKey: notionConfig.apiKey,
+      apiVersion: notionConfig.apiVersion || '2022-06-28',
+      timeout: notionConfig.timeout || 30000,
+      retryAttempts: notionConfig.retryAttempts || 3,
+      retryDelay: notionConfig.retryDelay || 1000,
+      enableLogging: notionConfig.requestLoggingEnabled || false,
     });
   }
 

@@ -111,6 +111,8 @@ export interface PerformanceConfig {
   enableRequestQueue?: boolean;
 }
 
+import { IEnvironmentAdapter } from '../interfaces/notion-adapter.js';
+
 export interface APIConfiguration {
   notion: NotionApiConfig;
   markdown: MarkdownConfig;
@@ -438,6 +440,78 @@ export class APIConfig {
         maxConcurrentRequests: process.env.PERF_MAX_CONCURRENT ? parseInt(process.env.PERF_MAX_CONCURRENT) : undefined,
         requestTimeout: process.env.PERF_REQUEST_TIMEOUT ? parseInt(process.env.PERF_REQUEST_TIMEOUT) : undefined,
         enableRequestQueue: process.env.PERF_ENABLE_QUEUE !== 'false',
+      },
+    });
+  }
+
+  /**
+   * Create APIConfig from environment adapter
+   */
+  public static fromEnvironmentAdapter(envAdapter: IEnvironmentAdapter): APIConfig {
+    const notionConfig = envAdapter.getNotionConfig();
+    const markdownConfig = envAdapter.getMarkdownConfig();
+    const syncConfig = envAdapter.getSyncConfig();
+
+    return new APIConfig({
+      notion: {
+        apiKey: notionConfig.apiKey || '',
+        apiVersion: notionConfig.apiVersion,
+        baseUrl: notionConfig.baseUrl,
+        timeout: notionConfig.timeout,
+        retryAttempts: notionConfig.retryAttempts,
+        retryDelay: notionConfig.retryDelay,
+        rateLimitingEnabled: notionConfig.rateLimitingEnabled,
+        requestLoggingEnabled: notionConfig.requestLoggingEnabled,
+      },
+      markdown: {
+        preserveFormatting: markdownConfig.preserveFormatting,
+        strictMarkdown: markdownConfig.strictMarkdown,
+        maxFileSize: markdownConfig.maxFileSize,
+        defaultCodeLanguage: markdownConfig.defaultCodeLanguage,
+        enableTables: markdownConfig.enableTables,
+        enableCheckboxes: markdownConfig.enableCheckboxes,
+        imageHandling: markdownConfig.imageHandling as any,
+        unsupportedElements: markdownConfig.unsupportedElements as any,
+      },
+      sync: {
+        overwriteExisting: syncConfig.overwriteExisting,
+        validateBeforeSync: syncConfig.validateBeforeSync,
+        dryRun: syncConfig.dryRun,
+        createBackup: syncConfig.createBackup,
+        batchSize: syncConfig.batchSize,
+        parallelUploads: syncConfig.parallelUploads,
+        continueOnError: syncConfig.continueOnError,
+      },
+      validation: {
+        requireTitle: envAdapter.getBoolean('VALIDATE_REQUIRE_TITLE') === true,
+        maxFileSize: envAdapter.getNumber('VALIDATE_MAX_FILE_SIZE'),
+        strictMarkdown: envAdapter.getBoolean('VALIDATE_STRICT_MD') === true,
+        notionCompatibility: envAdapter.getBoolean('VALIDATE_NOTION_COMPAT') !== false,
+        validatePageAccess: envAdapter.getBoolean('VALIDATE_PAGE_ACCESS') !== false,
+        validateDatabaseSchema: envAdapter.getBoolean('VALIDATE_DB_SCHEMA') === true,
+      },
+      logging: {
+        level: 'error' as any,
+        enableFileLogging: false,
+        logFilePath: undefined,
+        enableConsoleLogging: true,
+        enableMetrics: false,
+        enablePerformanceTracking: false,
+      },
+      security: {
+        validateApiKey: true,
+        enableApiKeyMasking: true,
+        allowInsecureConnections: false,
+        validateSSLCertificates: true,
+        enableRequestSigning: false,
+      },
+      performance: {
+        enableCaching: true,
+        cacheMaxAge: 300,
+        enableCompression: true,
+        maxConcurrentRequests: 3,
+        requestTimeout: 30000,
+        enableRequestQueue: true,
       },
     });
   }

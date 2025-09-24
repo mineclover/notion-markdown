@@ -439,17 +439,19 @@ title: "Page Title"
    */
   private getPropertyExample(property: any): string {
     switch (property.type) {
-      case 'select':
+      case 'select': {
         const selectOptions = property.config?.options;
         return selectOptions && selectOptions.length > 0
           ? `"${selectOptions[0].name}"`
           : '"Option Name"';
+      }
 
-      case 'multi_select':
+      case 'multi_select': {
         const multiOptions = property.config?.options;
         return multiOptions && multiOptions.length > 0
           ? `["${multiOptions[0].name}"]`
           : '["Tag1", "Tag2"]';
+      }
 
       default:
         return this.getTypeExample(property.type);

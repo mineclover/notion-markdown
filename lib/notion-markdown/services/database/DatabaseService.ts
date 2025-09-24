@@ -909,16 +909,18 @@ export class DatabaseService extends NotionClientService {
         case 'checkbox':
           value = 'true';
           break;
-        case 'select':
+        case 'select': {
           const options = property.config?.options;
           value = options && options.length > 0 ? `"${options[0].name}"` : '"Option 1"';
           break;
-        case 'multi_select':
+        }
+        case 'multi_select': {
           const multiOptions = property.config?.options;
           value = multiOptions && multiOptions.length > 0
             ? `["${multiOptions[0].name}"]`
             : '["Tag1", "Tag2"]';
           break;
+        }
         case 'date':
           value = '"2025-12-31"';
           break;

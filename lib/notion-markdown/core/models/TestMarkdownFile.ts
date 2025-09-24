@@ -312,18 +312,20 @@ tags: ["test", "example"]`;
         case 'checkbox':
           value = 'true';
           break;
-        case 'select':
+        case 'select': {
           const selectOptions = property.config?.options;
           value = selectOptions && selectOptions.length > 0
             ? `"${selectOptions[0].name}"`
             : `"Option 1"`;
           break;
-        case 'multi_select':
+        }
+        case 'multi_select': {
           const multiSelectOptions = property.config?.options;
           value = multiSelectOptions && multiSelectOptions.length > 0
             ? `["${multiSelectOptions[0].name}"]`
             : '["Tag1", "Tag2"]';
           break;
+        }
         case 'date':
           value = `"2025-12-31"`;
           break;
