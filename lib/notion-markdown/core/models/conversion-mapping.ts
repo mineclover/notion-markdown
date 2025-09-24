@@ -420,12 +420,11 @@ export class ConversionMapping {
         validator: () => this.options.enableCheckboxes,
       },
 
-      // Quotes
+      // Quotes - No matcher needed for parsed elements
       {
         markdownType: 'quote',
         notionType: 'quote',
         priority: 65,
-        matcher: /^> (.+)$/,
         converter: (element) => ({
           type: 'quote',
           quote: {
@@ -434,24 +433,22 @@ export class ConversionMapping {
         }),
       },
 
-      // Dividers
+      // Dividers - No matcher needed for parsed elements
       {
         markdownType: 'divider',
         notionType: 'divider',
         priority: 60,
-        matcher: /^[-*_]{3,}$/,
         converter: () => ({
           type: 'divider',
           divider: {}
         }),
       },
 
-      // Tables
+      // Tables - No matcher needed for parsed elements
       {
         markdownType: 'table',
         notionType: 'table',
         priority: 85,
-        matcher: /^\|(.*)$/,
         converter: (element) => {
           const headers = element.tableHeaders || [];
           const rows = element.tableRows || [];
@@ -474,36 +471,73 @@ export class ConversionMapping {
         validator: () => this.options.enableTables,
       },
 
-      // Callouts
+      // Callouts - Enhanced support for emoji and structured callouts
       {
         markdownType: 'callout',
         notionType: 'callout',
         priority: 75,
-        matcher: /^> \[(\w+)\]\s*(.*)$|^:::([\w]+)\s*(.*)$/,
+        matcher: /^> ([💡⚠️📝🔥💯⭐🚨✅❌📋🎯🔍])\s*\*\*(.+?)\*\*:\s*(.*)$|^> \[(\w+)\]\s*(.*)$|^:::([\w]+)\s*(.*)$/,
         converter: (element) => {
-          const icon = this.getCalloutIcon(element.icon) || this.options.defaultCalloutIcon;
+          // Use the detected icon or fallback to default
+          const icon = element.icon || this.options.defaultCalloutIcon;
           return {
-            type: 'quote',
-            quote: {
-              rich_text: [this.createRichText(`${icon} ${element.content}`)]
+            type: 'callout',
+            callout: {
+              rich_text: [this.createRichText(element.content)],
+              icon: {
+                type: 'emoji',
+                emoji: icon
+              }
             }
           };
         },
         validator: () => this.options.enableCallouts,
       },
 
-      // Toggles (collapsible sections)
+      // Toggles (collapsible sections) - Enhanced with child support
       {
         markdownType: 'toggle',
         notionType: 'toggle',
         priority: 70,
-        matcher: /^<details>\s*<summary>(.+)<\/summary>/,
-        converter: (element) => ({
-          type: 'paragraph',
-          paragraph: {
-            rich_text: [this.createRichText(`▶ ${element.content}`)]
+        converter: (element) => {
+          const toggleBlock: any = {
+            type: 'toggle',
+            toggle: {
+              rich_text: [this.createRichText(element.content)]
+            }
+          };
+
+          // Add nested children if they exist
+          if (element.children && element.children.length > 0) {
+            toggleBlock.children = element.children.map(child => {
+              // Convert child elements to Notion blocks
+              if (child.type === 'paragraph') {
+                return {
+                  type: 'paragraph',
+                  paragraph: {
+                    rich_text: [this.createRichText(child.content)]
+                  }
+                };
+              } else if (child.type === 'list_item') {
+                return {
+                  type: child.ordered ? 'numbered_list_item' : 'bulleted_list_item',
+                  [child.ordered ? 'numbered_list_item' : 'bulleted_list_item']: {
+                    rich_text: [this.createRichText(child.content)]
+                  }
+                };
+              }
+              // Default to paragraph for unknown types
+              return {
+                type: 'paragraph',
+                paragraph: {
+                  rich_text: [this.createRichText(child.content || '')]
+                }
+              };
+            });
           }
-        }),
+
+          return toggleBlock;
+        },
         validator: () => this.options.enableToggles,
       },
 
@@ -605,12 +639,11 @@ export class ConversionMapping {
         validator: (element) => !!element.url && (!this.options.linkValidation || this.isValidUrl(element.url)),
       },
 
-      // Bookmarks (Priority: LOW)
+      // Bookmarks (Priority: LOW) - No matcher needed for parsed elements
       {
         markdownType: 'bookmark',
         notionType: 'bookmark',
         priority: 50,
-        matcher: /^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/,
         converter: (element) => ({
           type: 'bookmark',
           bookmark: {
@@ -623,16 +656,15 @@ export class ConversionMapping {
           (!this.options.linkValidation || this.isValidUrl(element.url)),
       },
 
-      // Equations (Priority: HIGH)
+      // Equations (Priority: HIGH) - No matcher needed for parsed elements
       {
         markdownType: 'equation',
         notionType: 'equation',
         priority: 80,
-        matcher: /^\$\$([\s\S]+?)\$\$$/,
         converter: (element) => ({
           type: 'equation',
           equation: {
-            expression: element.content.replace(/^\$\$|\$\$$/g, '').trim()
+            expression: element.content.trim()
           }
         }),
         validator: (element) => !!element.content && element.content.length > 0,
@@ -922,6 +954,16 @@ export class ConversionMapping {
     const trimmed = line.trim();
     const indentLevel = (line.match(/^\s*/)?.[0]?.length || 0) / 2; // Assume 2 spaces per indent
 
+    // Equations (highest priority - detect before other patterns)
+    const equationMatch = trimmed.match(/^\$\$(.*)\$\$$/);
+    if (equationMatch) {
+      return {
+        type: 'equation',
+        content: equationMatch[1].trim(),
+        metadata: { lineNumber, indentLevel }
+      };
+    }
+
     // Headings
     const headingMatch = trimmed.match(/^(#{1,6})\s+(.+)$/);
     if (headingMatch) {
@@ -944,7 +986,18 @@ export class ConversionMapping {
       };
     }
 
-    // Callouts - support both formats: > [type] content and :::type content
+    // Enhanced Callouts - detect emoji/icon based callouts and structured formats
+    const emojiCalloutMatch = trimmed.match(/^> ([💡⚠️📝🔥💯⭐🚨✅❌📋🎯🔍]) \*\*(.+?)\*\*:\s*(.*)$/);
+    if (emojiCalloutMatch && this.options.enableCallouts) {
+      return {
+        type: 'callout',
+        content: `**${emojiCalloutMatch[2]}**: ${emojiCalloutMatch[3]}`,
+        icon: emojiCalloutMatch[1],
+        metadata: { lineNumber, indentLevel }
+      };
+    }
+
+    // Standard callouts - support both formats: > [type] content and :::type content
     const calloutMatch = trimmed.match(/^> \[(\w+)\]\s*(.*)$/) || trimmed.match(/^:::(\w+)\s*(.*)$/);
     if (calloutMatch && this.options.enableCallouts) {
       return {
@@ -1028,15 +1081,6 @@ export class ConversionMapping {
       };
     }
 
-    // Equations (before images to catch math expressions)
-    const equationMatch = trimmed.match(/^\$\$([\s\S]+?)\$\$$/);
-    if (equationMatch) {
-      return {
-        type: 'equation',
-        content: equationMatch[1].trim(),
-        metadata: { lineNumber, indentLevel }
-      };
-    }
 
     // Video files (must come before regular images)
     const videoMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)]+\.(mp4|webm|ogg|mov|avi))\)$/i);
