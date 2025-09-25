@@ -745,6 +745,13 @@ export class ConversionMapping {
         return rule.matcher.test(testText);
       }
       
+      // For checkboxes, reconstruct original format
+      if (element.type === 'checkbox') {
+        const checkMark = element.checked ? 'x' : ' ';
+        const testText = `- [${checkMark}] ${element.content}`;
+        return rule.matcher.test(testText);
+      }
+      
       // For other elements, test the content directly
       return rule.matcher.test(element.content);
     }
