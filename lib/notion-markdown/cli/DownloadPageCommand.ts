@@ -163,7 +163,7 @@ export class DownloadPageCommand {
     }
 
     const lines: string[] = [];
-    let numberedListCounters: number[] = []; // Stack for nested numbered lists
+    const numberedListCounters: number[] = []; // Stack for nested numbered lists
 
     for (let i = 0; i < blocks.length; i++) {
       const block = blocks[i];
@@ -199,28 +199,33 @@ export class DownloadPageCommand {
       case 'paragraph':
         return this.extractRichText(block._content?.paragraph?.rich_text || block.paragraph?.rich_text || []);
 
-      case 'heading_1':
+      case 'heading_1': {
         const h1Text = this.extractRichText(block._content?.heading_1?.rich_text || block.heading_1?.rich_text || []);
         return `# ${h1Text}`;
+      }
 
-      case 'heading_2':
+      case 'heading_2': {
         const h2Text = this.extractRichText(block._content?.heading_2?.rich_text || block.heading_2?.rich_text || []);
         return `## ${h2Text}`;
+      }
 
-      case 'heading_3':
+      case 'heading_3': {
         const h3Text = this.extractRichText(block._content?.heading_3?.rich_text || block.heading_3?.rich_text || []);
         return `### ${h3Text}`;
+      }
 
-      case 'bulleted_list_item':
+      case 'bulleted_list_item': {
         const bulletText = this.extractRichText(block._content?.bulleted_list_item?.rich_text || block.bulleted_list_item?.rich_text || []);
         return `${indent}- ${bulletText}`;
+      }
 
-      case 'numbered_list_item':
+      case 'numbered_list_item': {
         const numberText = this.extractRichText(block._content?.numbered_list_item?.rich_text || block.numbered_list_item?.rich_text || []);
         const number = this.getNumberedListNumber(block, index, allBlocks, numberedListCounters, indentLevel);
         return `${indent}${number}. ${numberText}`;
+      }
 
-      case 'code':
+      case 'code': {
         const codeText = this.extractRichText(block._content?.code?.rich_text || block.code?.rich_text || []);
         const language = block._content?.code?.language || block.code?.language || 'text';
 
@@ -230,10 +235,12 @@ export class DownloadPageCommand {
         }
 
         return `\`\`\`${language}\n${codeText}\n\`\`\``;
+      }
 
-      case 'quote':
+      case 'quote': {
         const quoteText = this.extractRichText(block._content?.quote?.rich_text || block.quote?.rich_text || []);
         return `> ${quoteText}`;
+      }
 
       case 'divider':
         return '---';
@@ -244,12 +251,13 @@ export class DownloadPageCommand {
       case 'table_row':
         return this.convertTableRowBlock(block);
 
-      case 'to_do':
+      case 'to_do': {
         const todoText = this.extractRichText(block._content?.to_do?.rich_text || block.to_do?.rich_text || []);
         const isChecked = block._content?.to_do?.checked || block.to_do?.checked || false;
         return `${indent}- [${isChecked ? 'x' : ' '}] ${todoText}`;
+      }
 
-      default:
+      default: {
         // Try to extract any rich text content
         const genericText = this.extractRichText(
           block.content?.rich_text ||
@@ -257,12 +265,11 @@ export class DownloadPageCommand {
           []
         );
         return genericText ? `<!-- ${block.type} -->\n${genericText}` : `<!-- Unsupported block type: ${block.type} -->`;
+      }
     }
   }
 
-  /**
-   * Calculate indentation level based on block hierarchy
-   */
+  // Calculate indentation level based on block hierarchy
   private calculateIndentLevel(block: any, index: number, allBlocks: any[]): number {
     // Simple heuristic for now - would need more sophisticated logic
     // to properly detect Notion's nested structure from block data

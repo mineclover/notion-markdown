@@ -14,7 +14,7 @@ import { join } from 'path';
 
 describe('Happy Path Integration', () => {
   const testDir = join(process.cwd(), 'tests/fixtures/temp');
-  const testPageId = '12345678-1234-1234-1234-123456789abc';
+  const testPageId = process.env.NOTION_TEST_PAGE_ID || '12345678-1234-1234-1234-123456789abc';
 
   beforeEach(async () => {
     // Create temp directory for test files
