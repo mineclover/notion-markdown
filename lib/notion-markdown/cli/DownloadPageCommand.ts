@@ -269,7 +269,9 @@ export class DownloadPageCommand {
     }
   }
 
-  // Calculate indentation level based on block hierarchy
+  /**
+   * Calculate indentation level based on block hierarchy
+   */
   private calculateIndentLevel(block: any, index: number, allBlocks: any[]): number {
     // Simple heuristic for now - would need more sophisticated logic
     // to properly detect Notion's nested structure from block data
