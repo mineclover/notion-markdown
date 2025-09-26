@@ -5,7 +5,7 @@
  */
 
 /* eslint-env node */
-/* global console, process */
+/* global console:readonly, process:readonly */
 
 const fs = require('fs');
 const path = require('path');
@@ -183,9 +183,9 @@ The bundled API should parse the frontmatter and handle database uploads correct
     const testEnvAdapter = EnvironmentAdapter.createForTesting({
       NOTION_API_KEY: 'secret_env_test_key'
     });
-    const envClient = NotionClientService.fromEnvironment(testEnvAdapter);
+    const _envClient = NotionClientService.fromEnvironment(testEnvAdapter);
     console.log('   ✅ Client from environment adapter created');
-    console.log('   ✅ Environment client type:', typeof envClient);
+    console.log('   ✅ Environment client type:', typeof _envClient);
 
     // Test getDatabaseSchema function
     console.log('   🔍 Testing getDatabaseSchema function...');
@@ -213,11 +213,11 @@ The bundled API should parse the frontmatter and handle database uploads correct
 
     // Test invalid API key error
     try {
-      const invalidClient = new NotionClientService({
+      const _invalidClient = new NotionClientService({
         apiKey: '', // Empty API key
         timeout: 1000
       });
-      console.log('   ❌ Should have thrown error for empty API key, got client:', typeof invalidClient);
+      console.log('   ❌ Should have thrown error for empty API key, got client:', typeof _invalidClient);
     } catch (error) {
       console.log('   ✅ Empty API key validation working:', error.message.includes('required'));
     }

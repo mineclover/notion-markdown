@@ -1000,7 +1000,7 @@ export class ConversionMapping {
       return {
         type: 'callout',
         content: `**${emojiCalloutMatch[2]}**: ${emojiCalloutMatch[3]}`,
-        icon: emojiCalloutMatch[1],
+        icon: trimmed.match(/^> (💡|⚠️|📝|🔥|💯|⭐|🚨|✅|❌|📋|🎯|🔍)/u)?.[1] || '💡',
         metadata: { lineNumber, indentLevel }
       };
     }
