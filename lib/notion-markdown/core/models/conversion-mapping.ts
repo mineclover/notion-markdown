@@ -188,8 +188,8 @@ export class ConversionMapping {
    */
   private convertNotionBlocksToMarkdown(notionBlocks: any[]): string[] {
     const result: string[] = [];
-    let numberedListCounters: number[] = []; // Stack for nested numbered lists
-    let currentIndentLevel = 0;
+    const numberedListCounters: number[] = []; // Stack for nested numbered lists
+    const currentIndentLevel = 0;
     
     for (let i = 0; i < notionBlocks.length; i++) {
       const block = notionBlocks[i];
@@ -235,9 +235,10 @@ export class ConversionMapping {
         }
         case 'bulleted_list_item':
           return `${indent}- ${this.extractPlainText(block.bulleted_list_item?.rich_text)}`;
-        case 'numbered_list_item':
+        case 'numbered_list_item': {
           const number = this.getNumberedListNumber(block, index, allBlocks, numberedListCounters, indentLevel);
           return `${indent}${number}. ${this.extractPlainText(block.numbered_list_item?.rich_text)}`;
+        }
         case 'quote':
           return `> ${this.extractPlainText(block.quote?.rich_text)}`;
         case 'to_do': {
@@ -476,7 +477,7 @@ export class ConversionMapping {
         markdownType: 'callout',
         notionType: 'callout',
         priority: 75,
-        matcher: /^> ([💡⚠️📝🔥💯⭐🚨✅❌📋🎯🔍])\s*\*\*(.+?)\*\*:\s*(.*)$|^> \[(\w+)\]\s*(.*)$|^:::([\w]+)\s*(.*)$/,
+        matcher: /^> (💡|⚠️|📝|🔥|💯|⭐|🚨|✅|❌|📋|🎯|🔍)\s*\*\*(.+?)\*\*:\s*(.*)$|^> \[(\w+)\]\s*(.*)$|^:::([\w]+)\s*(.*)$/u,
         converter: (element) => {
           // Use the detected icon or fallback to default
           const icon = element.icon || this.options.defaultCalloutIcon;
@@ -994,7 +995,7 @@ export class ConversionMapping {
     }
 
     // Enhanced Callouts - detect emoji/icon based callouts and structured formats
-    const emojiCalloutMatch = trimmed.match(/^> ([💡⚠️📝🔥💯⭐🚨✅❌📋🎯🔍]) \*\*(.+?)\*\*:\s*(.*)$/);
+    const emojiCalloutMatch = trimmed.match(/^> (💡|⚠️|📝|🔥|💯|⭐|🚨|✅|❌|📋|🎯|🔍) \*\*(.+?)\*\*:\s*(.*)$/u);
     if (emojiCalloutMatch && this.options.enableCallouts) {
       return {
         type: 'callout',
