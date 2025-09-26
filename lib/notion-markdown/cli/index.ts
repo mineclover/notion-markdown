@@ -18,9 +18,14 @@ import { InspectDatabaseCommand } from './InspectDatabaseCommand.js';
 import { GenerateTestDataCommand } from './GenerateTestDataCommand.js';
 import { DownloadPageCommand } from './DownloadPageCommand.js';
 import { SplitUploadCommand } from './SplitUploadCommand.js';
+import { BackupSchemaCommand } from './BackupSchemaCommand.js';
+import { CheckSchemaExistsCommand } from './CheckSchemaExistsCommand.js';
+import { SyncCheckCommand } from './SyncCheckCommand.js';
+import { ListSyncOperationsCommand } from './ListSyncOperationsCommand.js';
+import { VerifyBackupCommand } from './VerifyBackupCommand.js';
 
 interface ParsedArgs {
-  command?: 'sync' | 'validate' | 'test' | 'config' | 'upload-to-database' | 'validate-database' | 'inspect-database' | 'generate-test-data' | 'download-page' | 'split-upload';
+  command?: 'sync' | 'validate' | 'test' | 'config' | 'upload-to-database' | 'validate-database' | 'inspect-database' | 'generate-test-data' | 'download-page' | 'split-upload' | 'backup-schema' | 'check-schema-exists' | 'sync-check' | 'list-sync-operations' | 'verify-backup';
   file?: string;
   pageId?: string;
   databaseId?: string;
@@ -33,7 +38,7 @@ interface ParsedArgs {
   overwrite?: boolean;
   noOverwrite?: boolean;
   validateOnly?: boolean;
-  format?: 'simple' | 'json' | 'structured' | 'compact' | 'template';
+  format?: 'simple' | 'json' | 'structured' | 'compact';
   logLevel?: 'error' | 'warn' | 'info' | 'debug';
   configPath?: string;
   showConfig?: boolean;
@@ -60,6 +65,27 @@ interface ParsedArgs {
   includeNavigation?: boolean;
   chunkNaming?: string;
   continueOnError?: boolean;
+  // Schema sync options
+  schemaId?: string;
+  dataSourceId?: string;
+  userInitiated?: boolean;
+  autoBackup?: boolean;
+  waitForCompletion?: boolean;
+  timeout?: number;
+  includeProperties?: boolean;
+  validateBackup?: boolean;
+  checkIntegrity?: boolean;
+  checkBackups?: boolean;
+  checkSync?: boolean;
+  checkMetadata?: boolean;
+  compareWithLive?: boolean;
+  repairCorruption?: boolean;
+  status?: string;
+  sortBy?: string;
+  sortOrder?: string;
+  showStatistics?: boolean;
+  limit?: number;
+  offset?: number;
 }
 
 function parseArgs(): ParsedArgs {
@@ -79,6 +105,11 @@ function parseArgs(): ParsedArgs {
       case 'generate-test-data':
       case 'download-page':
       case 'split-upload':
+      case 'backup-schema':
+      case 'check-schema-exists':
+      case 'sync-check':
+      case 'list-sync-operations':
+      case 'verify-backup':
         if (!parsed.command) parsed.command = arg;
         break;
       case '--file':
@@ -201,6 +232,73 @@ function parseArgs(): ParsedArgs {
       case '--stop-on-error':
         parsed.continueOnError = false;
         break;
+      // Schema sync options
+      case '--schema-id':
+        parsed.schemaId = args[++i];
+        break;
+      case '--data-source-id':
+        parsed.dataSourceId = args[++i];
+        break;
+      case '--user-initiated':
+        parsed.userInitiated = true;
+        break;
+      case '--auto-backup':
+        parsed.autoBackup = true;
+        break;
+      case '--no-auto-backup':
+        parsed.autoBackup = false;
+        break;
+      case '--wait-completion':
+        parsed.waitForCompletion = true;
+        break;
+      case '--timeout':
+        parsed.timeout = parseInt(args[++i]);
+        break;
+      case '--include-properties':
+        parsed.includeProperties = true;
+        break;
+      case '--validate-backup':
+        parsed.validateBackup = true;
+        break;
+      case '--check-integrity':
+        parsed.checkIntegrity = true;
+        break;
+      case '--no-integrity':
+        parsed.checkIntegrity = false;
+        break;
+      case '--check-backups':
+        parsed.checkBackups = true;
+        break;
+      case '--check-sync':
+        parsed.checkSync = true;
+        break;
+      case '--check-metadata':
+        parsed.checkMetadata = true;
+        break;
+      case '--no-metadata':
+        parsed.checkMetadata = false;
+        break;
+      case '--compare-live':
+        parsed.compareWithLive = true;
+        break;
+      case '--repair-corruption':
+        parsed.repairCorruption = true;
+        break;
+      case '--status':
+        parsed.status = args[++i];
+        break;
+      case '--sort-by':
+        parsed.sortBy = args[++i];
+        break;
+      case '--sort-order':
+        parsed.sortOrder = args[++i];
+        break;
+      case '--limit':
+        parsed.limit = parseInt(args[++i]);
+        break;
+      case '--offset':
+        parsed.offset = parseInt(args[++i]);
+        break;
     }
   }
   
@@ -225,6 +323,11 @@ Commands:
   generate-test-data       Generate test markdown files for validation
   download-page            Download Notion page content as markdown
   split-upload             Split large documents and upload with rate limiting
+  backup-schema            Create database schema backup
+  check-schema-exists      Check if schema exists using composite keys
+  sync-check               Initiate and check database schema synchronization
+  list-sync-operations     List and filter synchronization operations
+  verify-backup            Verify database schema backup integrity
 
 Options:
   -f, --file <path>        Markdown file to process or output path for download
@@ -269,6 +372,31 @@ Split Upload Options:
   --chunk-naming <type>    Naming strategy: sequential|heading-based|custom
   --stop-on-error          Stop on first error instead of continuing
 
+Schema Sync Options:
+  --schema-id <id>         Database schema ID
+  --data-source-id <id>    Data source ID for composite key
+  --user-initiated         Mark operation as user-initiated
+  --auto-backup            Enable automatic backup creation (default: true)
+  --no-auto-backup         Disable automatic backup creation
+  --wait-completion        Wait for sync completion
+  --timeout <seconds>      Timeout for sync completion (default: 300)
+  --include-properties     Include property mapping in backup
+  --validate-backup        Validate backup after creation
+  --check-integrity        Check backup data integrity (default: true)
+  --no-integrity           Skip integrity checks
+  --check-backups          Check backup existence
+  --check-sync             Check sync status
+  --check-metadata         Check metadata validity (default: true)
+  --no-metadata            Skip metadata checks
+  --compare-live           Compare backup with live schema
+  --repair-corruption      Attempt to repair corruption automatically
+  --status <status>        Filter by sync status (PENDING|IN_PROGRESS|COMPLETED|FAILED)
+  --sort-by <field>        Sort by field (created|updated|status|health)
+  --sort-order <order>     Sort order (asc|desc)
+  --show-stats             Show operation statistics
+  --limit <n>              Limit number of results (default: 50)
+  --offset <n>             Offset for pagination (default: 0)
+
 Examples:
   # Upload a file to a specific page
   notion-markdown sync -f README.md -p abc123def456
@@ -280,7 +408,7 @@ Examples:
   notion-markdown validate-database -f article.md -d abc123def456 --strict-mode
 
   # Inspect database schema
-  notion-markdown inspect-database -d abc123def456 --format template
+  notion-markdown inspect-database -d abc123def456 --format structured
 
   # Generate test data for database validation
   notion-markdown generate-test-data -d abc123def456 -o ./test-data --include-edge-cases
@@ -314,6 +442,33 @@ Examples:
 
   # Preview page content without saving (dry-run)
   notion-markdown download-page -p abc123def456 --dry-run
+
+  # Create schema backup
+  notion-markdown backup-schema --schema-id abc123 --data-source-id def456
+
+  # Create backup with property mapping and validation
+  notion-markdown backup-schema --schema-id abc123 --data-source-id def456 --include-properties --validate-backup
+
+  # Check if schemas exist
+  notion-markdown check-schema-exists --schema-id abc123 --data-source-id def456 --check-backups --format table
+
+  # Initiate sync check
+  notion-markdown sync-check --schema-id abc123 --data-source-id def456 --user-initiated
+
+  # Initiate sync with backup and wait for completion
+  notion-markdown sync-check --schema-id abc123 --data-source-id def456 --auto-backup --wait-completion
+
+  # List all sync operations with statistics
+  notion-markdown list-sync-operations --show-stats --format structured
+
+  # List failed operations with pagination
+  notion-markdown list-sync-operations --status FAILED --limit 20 --verbose
+
+  # Verify backup integrity
+  notion-markdown verify-backup --schema-id abc123 --data-source-id def456 --check-integrity
+
+  # Comprehensive backup verification with live comparison
+  notion-markdown verify-backup --schema-id abc123 --data-source-id def456 --check-properties --compare-live --repair-corruption
 
 Environment Variables:
   NOTION_API_KEY           Default API key to use
@@ -369,7 +524,7 @@ async function main() {
 
   // Setup logger
   const loggingConfig = configResult.config.getLoggingConfig();
-  const logFormat = args.format === 'template' ? 'structured' : (args.format || (args.debug ? 'structured' : 'simple'));
+  const logFormat = args.format || (args.debug ? 'structured' : 'simple');
   const logger = Logger.configure({
     level: loggingConfig.level as any,
     format: logFormat as any,
@@ -570,7 +725,7 @@ async function main() {
           apiKey: apiKey,
           dryRun: args.dryRun,
           validateOnly: args.validateOnly,
-          format: args.format === 'template' ? 'structured' : args.format,
+          format: args.format,
           verbose: args.verbose,
           debug: args.debug,
         });
@@ -578,7 +733,7 @@ async function main() {
         uploadCommand.displayResult(uploadResult, {
           file: args.file,
           databaseId: args.databaseId,
-          format: args.format === 'template' ? 'structured' : args.format,
+          format: args.format,
           verbose: args.verbose,
           debug: args.debug,
         });
@@ -621,7 +776,7 @@ async function main() {
           checkSchema: args.checkSchema,
           checkFrontmatter: args.checkFrontmatter,
           checkProperties: args.checkProperties,
-          format: args.format === 'template' ? 'structured' : args.format,
+          format: args.format,
           verbose: args.verbose,
           debug: args.debug,
         });
@@ -629,7 +784,7 @@ async function main() {
         validateDbCommand.displayResult(validateDbResult, {
           file: args.file,
           databaseId: args.databaseId,
-          format: args.format === 'template' ? 'structured' : args.format,
+          format: args.format,
           verbose: args.verbose,
           debug: args.debug,
         });
@@ -665,14 +820,14 @@ async function main() {
           showStats: args.showStats,
           showMappings: args.showMappings,
           frontmatterKeys: args.frontmatterKeys,
-          format: args.format === 'template' ? 'structured' : args.format,
+          format: args.format,
           verbose: args.verbose,
           debug: args.debug,
         });
 
         inspectCommand.displayResult(inspectResult, {
           databaseId: args.databaseId,
-          format: args.format === 'template' ? 'structured' : args.format,
+          format: args.format,
           verbose: args.verbose,
           debug: args.debug,
         });
@@ -705,14 +860,14 @@ async function main() {
           includeInvalid: args.includeInvalid,
           includeEdgeCases: args.includeEdgeCases,
           overwrite: args.overwriteFiles,
-          format: (args.format === 'template' || args.format === 'compact') ? 'structured' : args.format,
+          format: args.format,
           verbose: args.verbose,
           debug: args.debug,
         });
 
         generateCommand.displayResult(generateResult, {
           outputDir: args.outputDir,
-          format: (args.format === 'template' || args.format === 'compact') ? 'structured' : args.format,
+          format: args.format,
           verbose: args.verbose,
           debug: args.debug,
         });
@@ -812,6 +967,240 @@ async function main() {
         });
 
         if (!splitResult.success) {
+          process.exit(1);
+        }
+        break;
+      }
+
+      case 'backup-schema': {
+        if (!args.schemaId) {
+          console.error('Error: Schema ID is required for backup-schema command');
+          console.error('Use --schema-id to specify the database schema ID');
+          process.exit(1);
+        }
+
+        if (!args.dataSourceId) {
+          console.error('Error: Data source ID is required for backup-schema command');
+          console.error('Use --data-source-id to specify the data source ID');
+          process.exit(1);
+        }
+
+        if (!apiKey) {
+          console.error('Error: Notion API key is required');
+          console.error('Provide it with --api-key or set the NOTION_API_KEY environment variable');
+          process.exit(1);
+        }
+
+        const backupCommand = BackupSchemaCommand.create(apiKey, {
+          debug: args.debug,
+          verbose: args.verbose,
+        });
+
+        const backupResult = await backupCommand.execute({
+          schemaId: args.schemaId,
+          dataSourceId: args.dataSourceId,
+          userInitiated: args.userInitiated,
+          includeProperties: args.includeProperties,
+          validateBackup: args.validateBackup,
+          format: args.format,
+          verbose: args.verbose,
+          debug: args.debug,
+        });
+
+        backupCommand.displayResult(backupResult, {
+          schemaId: args.schemaId,
+          dataSourceId: args.dataSourceId,
+          format: args.format,
+          verbose: args.verbose,
+          debug: args.debug,
+        });
+
+        if (!backupResult.success) {
+          process.exit(1);
+        }
+        break;
+      }
+
+      case 'check-schema-exists': {
+        if (!args.schemaId || !args.dataSourceId) {
+          console.error('Error: Schema ID and Data source ID are required for check-schema-exists command');
+          console.error('Use --schema-id and --data-source-id to specify the composite key');
+          process.exit(1);
+        }
+
+        if (!apiKey) {
+          console.error('Error: Notion API key is required');
+          console.error('Provide it with --api-key or set the NOTION_API_KEY environment variable');
+          process.exit(1);
+        }
+
+        const checkCommand = CheckSchemaExistsCommand.create(apiKey, {
+          debug: args.debug,
+          verbose: args.verbose,
+        });
+
+        const checkResult = await checkCommand.execute({
+          schemas: [{
+            schemaId: args.schemaId,
+            dataSourceId: args.dataSourceId,
+          }],
+          checkBackups: args.checkBackups,
+          checkSync: args.checkSync,
+          format: args.format,
+          verbose: args.verbose,
+          debug: args.debug,
+        });
+
+        checkCommand.displayResult(checkResult, {
+          schemas: [{
+            schemaId: args.schemaId,
+            dataSourceId: args.dataSourceId,
+          }],
+          format: args.format,
+          verbose: args.verbose,
+          debug: args.debug,
+        });
+
+        if (!checkResult.success) {
+          process.exit(1);
+        }
+        break;
+      }
+
+      case 'sync-check': {
+        if (!args.schemaId) {
+          console.error('Error: Schema ID is required for sync-check command');
+          console.error('Use --schema-id to specify the database schema ID');
+          process.exit(1);
+        }
+
+        if (!args.dataSourceId) {
+          console.error('Error: Data source ID is required for sync-check command');
+          console.error('Use --data-source-id to specify the data source ID');
+          process.exit(1);
+        }
+
+        if (!apiKey) {
+          console.error('Error: Notion API key is required');
+          console.error('Provide it with --api-key or set the NOTION_API_KEY environment variable');
+          process.exit(1);
+        }
+
+        const syncCommand = SyncCheckCommand.create(apiKey, {
+          debug: args.debug,
+          verbose: args.verbose,
+        });
+
+        const syncResult = await syncCommand.execute({
+          schemaId: args.schemaId,
+          dataSourceId: args.dataSourceId,
+          userInitiated: args.userInitiated,
+          autoBackup: args.autoBackup,
+          waitForCompletion: args.waitForCompletion,
+          timeout: args.timeout,
+          format: args.format,
+          verbose: args.verbose,
+          debug: args.debug,
+        });
+
+        syncCommand.displayResult(syncResult, {
+          schemaId: args.schemaId,
+          dataSourceId: args.dataSourceId,
+          format: args.format,
+          verbose: args.verbose,
+          debug: args.debug,
+        });
+
+        if (!syncResult.success) {
+          process.exit(1);
+        }
+        break;
+      }
+
+      case 'list-sync-operations': {
+        if (!apiKey) {
+          console.error('Error: Notion API key is required');
+          console.error('Provide it with --api-key or set the NOTION_API_KEY environment variable');
+          process.exit(1);
+        }
+
+        const listCommand = ListSyncOperationsCommand.create(apiKey, {
+          debug: args.debug,
+          verbose: args.verbose,
+        });
+
+        const listResult = await listCommand.execute({
+          status: args.status as any,
+          dataSourceId: args.dataSourceId,
+          schemaId: args.schemaId,
+          limit: args.limit,
+          offset: args.offset,
+          sortBy: args.sortBy as any,
+          sortOrder: args.sortOrder as any,
+          showStatistics: args.showStatistics,
+          format: args.format,
+          verbose: args.verbose,
+          debug: args.debug,
+        });
+
+        listCommand.displayResult(listResult, {
+          format: args.format,
+          verbose: args.verbose,
+          debug: args.debug,
+        });
+
+        if (!listResult.success) {
+          process.exit(1);
+        }
+        break;
+      }
+
+      case 'verify-backup': {
+        if (!args.schemaId) {
+          console.error('Error: Schema ID is required for verify-backup command');
+          console.error('Use --schema-id to specify the database schema ID');
+          process.exit(1);
+        }
+
+        if (!args.dataSourceId) {
+          console.error('Error: Data source ID is required for verify-backup command');
+          console.error('Use --data-source-id to specify the data source ID');
+          process.exit(1);
+        }
+
+        if (!apiKey) {
+          console.error('Error: Notion API key is required');
+          console.error('Provide it with --api-key or set the NOTION_API_KEY environment variable');
+          process.exit(1);
+        }
+
+        const verifyCommand = VerifyBackupCommand.create(apiKey, {
+          debug: args.debug,
+          verbose: args.verbose,
+        });
+
+        const verifyResult = await verifyCommand.execute({
+          schemaId: args.schemaId,
+          dataSourceId: args.dataSourceId,
+          checkIntegrity: args.checkIntegrity,
+          checkProperties: args.includeProperties,
+          checkMetadata: args.checkMetadata,
+          compareWithLive: args.compareWithLive,
+          repairCorruption: args.repairCorruption,
+          format: args.format,
+          verbose: args.verbose,
+          debug: args.debug,
+        });
+
+        verifyCommand.displayResult(verifyResult, {
+          schemaId: args.schemaId,
+          dataSourceId: args.dataSourceId,
+          format: args.format,
+          verbose: args.verbose,
+          debug: args.debug,
+        });
+
+        if (!verifyResult.success) {
           process.exit(1);
         }
         break;

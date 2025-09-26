@@ -20,7 +20,7 @@ export interface GenerateTestDataOptions {
   includeValid?: boolean;
   includeInvalid?: boolean;
   includeEdgeCases?: boolean;
-  format?: 'simple' | 'json' | 'structured';
+  format?: 'simple' | 'json' | 'structured' | 'compact';
   overwrite?: boolean;
   verbose?: boolean;
   debug?: boolean;

@@ -7,6 +7,7 @@
 import { readFile } from 'fs/promises';
 import { Logger } from '../core/utils/logger.js';
 import { APIConfig } from '../core/models/api-config.js';
+import { MarkdownFile } from '../core/models/markdown-file.js';
 import { NotionClientService } from '../adapters/notion-official/client.js';
 import { DocumentSplitterService, SplitOptions } from '../services/markdown/document-splitter.js';
 import { BatchUploadService, BatchUploadOptions, BatchUploadProgress, ChunkUploadResult } from '../services/database/batch-upload-service.js';
@@ -84,15 +85,11 @@ export class SplitUploadCommand {
       console.log(`📖 Reading markdown file: ${options.file}`);
       const content = await this.readMarkdownFile(options.file);
 
-      const markdownFile = {
-        content,
-        metadata: {
-          fileName: options.file.split('/').pop() || 'document.md',
-          filePath: options.file,
-          fileSize: content.length,
-          lastModified: new Date()
-        }
-      };
+      const markdownFile = new MarkdownFile(content, options.file, {
+        fileName: options.file.split('/').pop() || 'document.md',
+        fileSize: content.length,
+        lastModified: new Date()
+      });
 
       // Step 2: Split document
       console.log('🔪 Analyzing document for splitting...');
