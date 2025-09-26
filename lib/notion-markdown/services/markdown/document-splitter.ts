@@ -5,7 +5,8 @@
  * while maintaining logical structure and readability
  */
 
-import { MarkdownElement, MarkdownFile } from '../../core/models/markdown-file.js';
+import { MarkdownFile } from '../../core/models/markdown-file.js';
+import { MarkdownElement } from '../../core/models/conversion-mapping.js';
 import { MarkdownParserService } from './parser.js';
 import { Logger } from '../../core/utils/logger.js';
 
@@ -202,12 +203,13 @@ export class DocumentSplitterService {
         case 'image':
           blockCount += 1;
           break;
-        case 'table':
+        case 'table': {
           // Tables can be complex - estimate based on rows
           const tableContent = element.content || '';
           const rows = tableContent.split('\n').filter(line => line.includes('|'));
           blockCount += Math.max(1, rows.length);
           break;
+        }
         default:
           blockCount += 1;
       }
@@ -231,7 +233,7 @@ export class DocumentSplitterService {
 
     // Find major heading breaks for intelligent splitting
     const majorBreaks = this.findMajorBreaks(elements);
-    let breakIndex = 0;
+    const breakIndex = 0;
 
     for (let i = 0; i < elements.length; i++) {
       const element = elements[i];
@@ -412,12 +414,14 @@ export class DocumentSplitterService {
         return element.content || '';
       case 'code':
         return `\`\`\`${element.language || ''}\n${element.content}\n\`\`\``;
-      case 'list_item':
+      case 'list_item': {
         const prefix = element.ordered ? '1. ' : '- ';
         return `${prefix}${element.content}`;
-      case 'checkbox':
+      }
+      case 'checkbox': {
         const checked = element.checked ? 'x' : ' ';
         return `- [${checked}] ${element.content}`;
+      }
       case 'quote':
         return `> ${element.content}`;
       case 'divider':

@@ -14,8 +14,12 @@ import { PropertyTypeMapper } from './PropertyTypeMapper.js';
 import FrontmatterManager from './FrontmatterManager.js';
 import ContentManager from './ContentManager.js';
 import PropertyMapper from './PropertyMapper.js';
+import { BackupManager } from '../backup/BackupManager.js';
+import { SyncStatusTracker } from '../sync/SyncStatusTracker.js';
+import { CompositeKey, SyncStatusEnum } from '../../core/types/index.js';
 import { BlockConverterService, ConversionContext } from '../markdown/block-converter.js';
 import { ConversionOptions } from '../../core/models/conversion-mapping.js';
+import { Logger } from '../../core/utils/logger.js';
 
 export interface DatabaseUploadRequest {
   databaseId: string;
@@ -72,6 +76,8 @@ export class DatabaseService extends NotionClientService {
   private contentManager: ContentManager;
   private propertyMapper: PropertyMapper;
   private blockConverter: BlockConverterService;
+  private backupManager: BackupManager;
+  private syncTracker: SyncStatusTracker;
 
   constructor(options?: NotionClientOptions) {
     super(options);
@@ -79,6 +85,8 @@ export class DatabaseService extends NotionClientService {
     this.contentManager = new ContentManager();
     this.propertyMapper = new PropertyMapper();
     this.blockConverter = new BlockConverterService();
+    this.backupManager = new BackupManager();
+    this.syncTracker = new SyncStatusTracker(Logger.getInstance(), this.backupManager);
   }
 
   /**
@@ -223,9 +231,13 @@ export class DatabaseService extends NotionClientService {
   }
 
   /**
-   * Upload markdown content to database
+   * Upload markdown content to database with optional sync tracking
    */
-  public async uploadToDatabase(request: DatabaseUploadRequest): Promise<DatabaseUploadResult> {
+  public async uploadToDatabase(request: DatabaseUploadRequest & {
+    dataSourceId?: string;
+    trackSync?: boolean;
+    userInitiated?: boolean;
+  }): Promise<DatabaseUploadResult & { syncId?: string }> {
     const errors = new DatabaseValidationErrorCollection();
     const startTime = Date.now();
 
@@ -447,10 +459,31 @@ export class DatabaseService extends NotionClientService {
         new Date() // last_modified
       );
 
+      // Optional sync tracking for successful uploads
+      let syncId: string | undefined = undefined;
+      if (request.trackSync && request.dataSourceId) {
+        try {
+          const syncResult = await this.syncTracker.initiate({
+            schemaId: request.databaseId,
+            dataSourceId: request.dataSourceId,
+            userInitiated: request.userInitiated || false,
+            autoBackup: true // Enable backup for uploads
+          });
+          syncId = syncResult.syncId;
+
+          await this.syncTracker.updateStatus(syncId, {
+            status: SyncStatusEnum.COMPLETED
+          });
+        } catch (syncError) {
+          console.warn('Sync tracking failed during upload:', syncError);
+        }
+      }
+
       return {
         success: true,
         page: databasePage,
         validationErrors: errors,
+        syncId,
         metadata: {
           filename: request.filename,
           databaseId: request.databaseId,
@@ -700,13 +733,18 @@ export class DatabaseService extends NotionClientService {
   }
 
   /**
-   * Validate frontmatter against database schema
+   * Validate frontmatter against database schema with sync tracking
    */
   public async validateFrontmatter(
     databaseId: string,
     yamlContent: string,
-    filename?: string
-  ): Promise<NotionResponse<DatabaseValidationErrorCollection>> {
+    filename?: string,
+    options: {
+      dataSourceId?: string;
+      trackSync?: boolean;
+      userInitiated?: boolean;
+    } = {}
+  ): Promise<NotionResponse<DatabaseValidationErrorCollection & { syncId?: string }>> {
     try {
       // Get schema
       const schema = await this.getOrFetchSchema(databaseId);
@@ -797,7 +835,36 @@ export class DatabaseService extends NotionClientService {
         }
       }
 
-      return { success: true, data: errors };
+      // Optional sync tracking
+      let syncId: string | undefined = undefined;
+      if (options.trackSync && options.dataSourceId) {
+        try {
+          const syncResult = await this.syncTracker.initiate({
+            schemaId: databaseId,
+            dataSourceId: options.dataSourceId,
+            userInitiated: options.userInitiated || false,
+            autoBackup: false // Validation only
+          });
+          syncId = syncResult.syncId;
+
+          // Update sync status based on validation results
+          await this.syncTracker.updateStatus(syncId, {
+            status: errors.hasErrors() ?
+              SyncStatusEnum.FAILED :
+              SyncStatusEnum.COMPLETED,
+            errorMessage: errors.hasErrors() ?
+              `Validation failed with ${errors.getCount('error')} errors` : undefined
+          });
+        } catch (syncError) {
+          // Log sync error but don't fail validation
+          console.warn('Sync tracking failed during validation:', syncError);
+        }
+      }
+
+      return {
+        success: true,
+        data: Object.assign(errors, { syncId })
+      };
 
     } catch (error) {
       const errors = new DatabaseValidationErrorCollection();
@@ -1023,6 +1090,182 @@ empty_required: ""`;
         contentBlocks: 0,
       },
     };
+  }
+
+  /**
+   * Create database schema backup with automatic sync tracking
+   */
+  public async createSchemaBackup(
+    databaseId: string,
+    dataSourceId: string,
+    options: {
+      userInitiated?: boolean;
+      includeProperties?: boolean;
+      validateBackup?: boolean;
+    } = {}
+  ): Promise<NotionResponse<any>> {
+    try {
+      const compositeKey: CompositeKey = {
+        schemaId: databaseId,
+        dataSourceId: dataSourceId
+      };
+
+      // Check if backup already exists
+      const existingBackup = await this.backupManager.getBackup(compositeKey);
+      if (existingBackup.found) {
+        return {
+          success: false,
+          error: 'Backup already exists for this schema'
+        };
+      }
+
+      // Get current schema data
+      const schemaResponse = await this.getDatabaseSchema(databaseId);
+      if (!schemaResponse.success) {
+        return {
+          success: false,
+          error: `Failed to fetch schema: ${schemaResponse.error}`
+        };
+      }
+
+      const schema = schemaResponse.data as DatabaseSchema;
+      const schemaData = {
+        id: databaseId,
+        dataSourceId: dataSourceId,
+        title: schema.title || 'Database Schema',
+        properties: schema.getProperties().reduce((acc, prop) => {
+          acc[prop.name] = {
+            type: prop.type,
+            config: prop.config || {}
+          };
+          return acc;
+        }, {} as Record<string, any>),
+        retrieved_at: new Date().toISOString()
+      };
+
+      // Create backup
+      const backupResult = await this.backupManager.createBackup(
+        compositeKey,
+        schemaData,
+        {
+          validateBeforeBackup: options.validateBackup !== false,
+          includeMetadata: true
+        }
+      );
+
+      if (!backupResult.success) {
+        return {
+          success: false,
+          error: `Backup creation failed: ${backupResult.error}`
+        };
+      }
+
+      // Track sync operation
+      await this.syncTracker.initiate({
+        schemaId: databaseId,
+        dataSourceId: dataSourceId,
+        userInitiated: options.userInitiated || false,
+        autoBackup: false // Already created backup
+      });
+
+      return {
+        success: true,
+        data: {
+          backupId: backupResult.backupId,
+          compositeKey: `${databaseId}:${dataSourceId}`,
+          createdAt: new Date()
+        }
+      };
+
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+    }
+  }
+
+  /**
+   * Verify database schema backup integrity
+   */
+  public async verifySchemaBackup(
+    databaseId: string,
+    dataSourceId: string,
+    options: {
+      compareWithLive?: boolean;
+      checkProperties?: boolean;
+    } = {}
+  ): Promise<NotionResponse<any>> {
+    try {
+      const compositeKey: CompositeKey = {
+        schemaId: databaseId,
+        dataSourceId: dataSourceId
+      };
+
+      const backupResult = await this.backupManager.getBackup(compositeKey);
+      if (!backupResult.found) {
+        return {
+          success: false,
+          error: 'No backup found for this schema'
+        };
+      }
+
+      const backup = backupResult.backup!;
+      const validationResults = {
+        backupExists: true,
+        dataIntegrity: true,
+        liveComparison: null as any,
+        propertiesMatch: null as any
+      };
+
+      // Basic integrity check
+      if (!backup.schemaData || typeof backup.schemaData !== 'object') {
+        validationResults.dataIntegrity = false;
+      }
+
+      // Compare with live schema if requested
+      if (options.compareWithLive) {
+        const liveSchemaResponse = await this.getDatabaseSchema(databaseId);
+        if (liveSchemaResponse.success) {
+          const liveSchema = liveSchemaResponse.data as DatabaseSchema;
+          const liveProperties = liveSchema.getProperties();
+          const backupProperties = backup.schemaData.properties || {};
+
+          validationResults.liveComparison = {
+            propertiesCount: {
+              live: liveProperties.length,
+              backup: Object.keys(backupProperties).length
+            },
+            matches: liveProperties.length === Object.keys(backupProperties).length
+          };
+        }
+      }
+
+      return {
+        success: true,
+        data: validationResults
+      };
+
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+    }
+  }
+
+  /**
+   * Get backup manager instance for direct access
+   */
+  public getBackupManager(): BackupManager {
+    return this.backupManager;
+  }
+
+  /**
+   * Get sync tracker instance for direct access
+   */
+  public getSyncTracker(): SyncStatusTracker {
+    return this.syncTracker;
   }
 
   /**
