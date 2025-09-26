@@ -4,7 +4,7 @@
  * Handles YAML frontmatter parsing and property type mapping for database uploads
  */
 
-import yaml from 'js-yaml';
+import * as yaml from 'js-yaml';
 
 export interface PropertyMapping {
   [frontmatterKey: string]: string; // Maps frontmatter key to database property name
