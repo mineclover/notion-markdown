@@ -4,6 +4,9 @@
  * Verifies that the bundled API works correctly for upload/download operations
  */
 
+/* eslint-env node */
+/* global console, process */
+
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -182,6 +185,7 @@ The bundled API should parse the frontmatter and handle database uploads correct
     });
     const envClient = NotionClientService.fromEnvironment(testEnvAdapter);
     console.log('   ✅ Client from environment adapter created');
+    console.log('   ✅ Environment client type:', typeof envClient);
 
     // Test getDatabaseSchema function
     console.log('   🔍 Testing getDatabaseSchema function...');
@@ -213,7 +217,7 @@ The bundled API should parse the frontmatter and handle database uploads correct
         apiKey: '', // Empty API key
         timeout: 1000
       });
-      console.log('   ❌ Should have thrown error for empty API key');
+      console.log('   ❌ Should have thrown error for empty API key, got client:', typeof invalidClient);
     } catch (error) {
       console.log('   ✅ Empty API key validation working:', error.message.includes('required'));
     }
