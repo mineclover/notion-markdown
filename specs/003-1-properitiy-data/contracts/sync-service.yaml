@@ -1,0 +1,281 @@
+openapi: 3.0.3
+info:
+  title: Database Schema Synchronization Service API
+  description: Service for synchronizing database schemas across data sources
+  version: 1.0.0
+
+paths:
+  /sync/initiate:
+    post:
+      summary: Initiate synchronization check
+      operationId: initiateSyncCheck
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitiateSyncRequest'
+      responses:
+        '202':
+          description: Sync initiated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncInitiatedResponse'
+        '400':
+          description: Invalid sync parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /sync/status/{syncId}:
+    get:
+      summary: Get synchronization status
+      operationId: getSyncStatus
+      parameters:
+        - name: syncId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Sync status retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncStatus'
+        '404':
+          description: Sync operation not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /sync/schemas/exists:
+    post:
+      summary: Check schema existence using composite key
+      operationId: checkSchemaExists
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExistenceCheckRequest'
+      responses:
+        '200':
+          description: Existence check completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExistenceCheckResponse'
+
+  /sync/schemas/{compositeKey}:
+    put:
+      summary: Update schema synchronization status
+      operationId: updateSchemaSync
+      parameters:
+        - name: compositeKey
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-zA-Z0-9-]+:[a-zA-Z0-9-]+$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSyncStatusRequest'
+      responses:
+        '200':
+          description: Sync status updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncStatus'
+
+  /sync/operations:
+    get:
+      summary: List synchronization operations
+      operationId: listSyncOperations
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/SyncStatusEnum'
+        - name: dataSourceId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Sync operations list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncOperationsList'
+
+components:
+  schemas:
+    InitiateSyncRequest:
+      type: object
+      required:
+        - schemaId
+        - dataSourceId
+        - userInitiated
+      properties:
+        schemaId:
+          type: string
+        dataSourceId:
+          type: string
+          format: uuid
+        userInitiated:
+          type: boolean
+          description: Whether sync was initiated by user action
+        autoBackup:
+          type: boolean
+          default: true
+          description: Whether to trigger backup before sync
+
+    SyncInitiatedResponse:
+      type: object
+      properties:
+        syncId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/SyncStatusEnum'
+        initiatedAt:
+          type: string
+          format: date-time
+        backupTriggered:
+          type: boolean
+
+    ExistenceCheckRequest:
+      type: object
+      required:
+        - checks
+      properties:
+        checks:
+          type: array
+          items:
+            type: object
+            required:
+              - schemaId
+              - dataSourceId
+            properties:
+              schemaId:
+                type: string
+              dataSourceId:
+                type: string
+                format: uuid
+
+    ExistenceCheckResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              compositeKey:
+                type: string
+              exists:
+                type: boolean
+              lastSyncAt:
+                type: string
+                format: date-time
+                nullable: true
+
+    UpdateSyncStatusRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          $ref: '#/components/schemas/SyncStatusEnum'
+        errorMessage:
+          type: string
+          nullable: true
+        retryCount:
+          type: integer
+          minimum: 0
+
+    SyncStatus:
+      type: object
+      properties:
+        syncId:
+          type: string
+          format: uuid
+        schemaId:
+          type: string
+        dataSourceId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/SyncStatusEnum'
+        lastSyncAt:
+          type: string
+          format: date-time
+          nullable: true
+        userInitiatedAt:
+          type: string
+          format: date-time
+        errorMessage:
+          type: string
+          nullable: true
+        retryCount:
+          type: integer
+          minimum: 0
+        nextRetryAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    SyncOperationsList:
+      type: object
+      properties:
+        operations:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncStatus'
+        totalCount:
+          type: integer
+        hasMore:
+          type: boolean
+
+    SyncStatusEnum:
+      type: string
+      enum:
+        - PENDING
+        - IN_PROGRESS
+        - COMPLETED
+        - FAILED
+        - CANCELLED
+        - RETRYING
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        code:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        path:
+          type: string

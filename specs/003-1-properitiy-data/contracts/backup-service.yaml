@@ -1,0 +1,217 @@
+openapi: 3.0.3
+info:
+  title: Database Schema Backup Service API
+  description: Service for backing up database schemas with unique identification
+  version: 1.0.0
+
+paths:
+  /backup/schema:
+    post:
+      summary: Create backup for database schema
+      operationId: createSchemaBackup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBackupRequest'
+      responses:
+        '201':
+          description: Backup created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BackupResponse'
+        '400':
+          description: Invalid request parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Backup already exists for this schema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /backup/schema/{compositeKey}:
+    get:
+      summary: Retrieve backup for specific schema
+      operationId: getSchemaBackup
+      parameters:
+        - name: compositeKey
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-zA-Z0-9-]+:[a-zA-Z0-9-]+$'
+          description: Schema ID and data source ID combined (format: schemaId:dataSourceId)
+      responses:
+        '200':
+          description: Backup found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BackupRecord'
+        '404':
+          description: Backup not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      summary: Delete backup for specific schema
+      operationId: deleteSchemaBackup
+      parameters:
+        - name: compositeKey
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-zA-Z0-9-]+:[a-zA-Z0-9-]+$'
+      responses:
+        '204':
+          description: Backup deleted successfully
+        '404':
+          description: Backup not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /backup/verify/{compositeKey}:
+    post:
+      summary: Verify backup integrity
+      operationId: verifyBackupIntegrity
+      parameters:
+        - name: compositeKey
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-zA-Z0-9-]+:[a-zA-Z0-9-]+$'
+      responses:
+        '200':
+          description: Backup integrity verified
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrityResponse'
+        '422':
+          description: Backup integrity check failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    CreateBackupRequest:
+      type: object
+      required:
+        - schemaId
+        - dataSourceId
+        - propertyValues
+      properties:
+        schemaId:
+          type: string
+          description: Unique schema identifier within data source
+        dataSourceId:
+          type: string
+          format: uuid
+          description: Data source container identifier
+        propertyValues:
+          type: object
+          description: Complete property data in object format
+          additionalProperties: true
+        metadata:
+          $ref: '#/components/schemas/BackupMetadata'
+
+    BackupResponse:
+      type: object
+      properties:
+        backupId:
+          type: string
+          format: uuid
+        compositeKey:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        checksum:
+          type: string
+          description: SHA-256 hash for integrity verification
+
+    BackupRecord:
+      type: object
+      properties:
+        backupId:
+          type: string
+          format: uuid
+        schemaId:
+          type: string
+        dataSourceId:
+          type: string
+          format: uuid
+        compositeKey:
+          type: string
+        propertyValues:
+          type: object
+          additionalProperties: true
+        metadata:
+          $ref: '#/components/schemas/BackupMetadata'
+        createdAt:
+          type: string
+          format: date-time
+        checksum:
+          type: string
+
+    BackupMetadata:
+      type: object
+      properties:
+        source:
+          type: string
+          enum: [user, system, schedule]
+        reason:
+          type: string
+        schemaVersion:
+          type: string
+        apiVersion:
+          type: string
+        backupSize:
+          type: integer
+          minimum: 0
+        compressionUsed:
+          type: boolean
+
+    IntegrityResponse:
+      type: object
+      properties:
+        isValid:
+          type: boolean
+        checksumMatch:
+          type: boolean
+        validationErrors:
+          type: array
+          items:
+            type: string
+        verifiedAt:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        code:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        path:
+          type: string
