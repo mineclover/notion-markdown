@@ -956,21 +956,23 @@ export async function uploadToDatabase(
 		// Upload to database
 		const uploadResult = await databaseService.uploadToDatabase({
 			databaseId: request.databaseId,
-			markdownFile: markdownFile,
-			frontmatterProperties: parseResult.frontmatter,
+			markdownContent: markdownFile.content,
+			filename: markdownFile.metadata.fileName,
+			filePath: request.filePath,
 			propertyMappings: request.options?.propertyMappings,
+			dryRun: request.options?.dryRun,
 		});
 
 		const duration = Date.now() - startTime;
 
-		if (uploadResult.success && uploadResult.data) {
+		if (uploadResult.success && uploadResult.page) {
 			const result = {
-				pageId: uploadResult.data.pageId,
+				pageId: uploadResult.page.getId(),
 				databaseId: request.databaseId,
-				uploadedProperties: Object.keys(parseResult.frontmatter),
+				uploadedProperties: parseResult.frontmatter.getPropertyKeys(),
 				title: parseResult.frontmatter.getProperty("title") || markdownFile.getTitle() || "Document",
-				url: uploadResult.data.pageId
-					? `https://notion.so/${uploadResult.data.pageId.replace(/-/g, "")}`
+				url: uploadResult.page.getId()
+					? `https://notion.so/${uploadResult.page.getId().replace(/-/g, "")}`
 					: undefined,
 				duration,
 			};
@@ -982,7 +984,7 @@ export async function uploadToDatabase(
 		} else {
 			// Map database service errors to contract error codes
 			let errorCode = "UPLOAD_FAILED";
-			let errorMessage = uploadResult.error || "Upload operation failed";
+			let errorMessage = uploadResult.validationErrors?.getErrors()?.[0]?.message || "Upload operation failed";
 
 			if (errorMessage.includes("not found") || errorMessage.includes("404")) {
 				errorCode = "DATABASE_NOT_FOUND";
