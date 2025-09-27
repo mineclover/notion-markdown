@@ -83,7 +83,7 @@ export class NotionClientService {
     }
 
     this.options = {
-      apiVersion: '2022-06-28',
+      apiVersion: '2025-09-03',
       timeout: 30000,
       retryAttempts: 3,
       retryDelay: 1000,
@@ -347,8 +347,8 @@ export class NotionClientService {
     } = {}
   ): Promise<NotionResponse<NotionPage[]>> {
     return this.withRetry('query_database', async () => {
-      const response = await (this.client.databases as any).query({
-        database_id: databaseId,
+      const response = await this.client.dataSources.query({
+        data_source_id: databaseId,
         filter: query.filter,
         sorts: query.sorts,
         start_cursor: query.startCursor,
@@ -552,7 +552,7 @@ export class NotionClientService {
     
     return new NotionClientService({
       apiKey: notionConfig.apiKey,
-      apiVersion: notionConfig.apiVersion || '2022-06-28',
+      apiVersion: notionConfig.apiVersion || '2025-09-03',
       timeout: notionConfig.timeout || 30000,
       retryAttempts: notionConfig.retryAttempts || 3,
       retryDelay: notionConfig.retryDelay || 1000,

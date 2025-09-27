@@ -37,6 +37,8 @@ vi.mock('@notionhq/client', () => ({
     },
     databases: {
       retrieve: vi.fn(),
+    },
+    dataSources: {
       query: vi.fn(),
     },
     search: vi.fn(),
@@ -120,6 +122,8 @@ describe('NotionClientService', () => {
       },
       databases: {
         retrieve: vi.fn(),
+      },
+      dataSources: {
         query: vi.fn(),
       },
       search: vi.fn(),
@@ -236,7 +240,7 @@ describe('NotionClientService', () => {
       },
     });
 
-    mockNotionClient.databases.query.mockResolvedValue({
+    mockNotionClient.dataSources.query.mockResolvedValue({
       results: [
         {
           id: 'db-page-id',
@@ -280,7 +284,7 @@ describe('NotionClientService', () => {
         apiVersion: '2021-08-16',
         timeout: 60000,
       };
-      
+
       const customClient = new NotionClientService(customOptions);
       expect(customClient).toBeInstanceOf(NotionClientService);
       expect(Client).toHaveBeenCalledWith({
@@ -813,8 +817,8 @@ describe('NotionClientService', () => {
 
       expect(result.success).toBe(true);
       expect(result.data).toHaveLength(1);
-      expect(mockNotionClient.databases.query).toHaveBeenCalledWith({
-        database_id: 'database-id',
+      expect(mockNotionClient.dataSources.query).toHaveBeenCalledWith({
+        data_source_id: 'database-id',
         filter: { property: 'Status', select: { equals: 'Done' } },
         sorts: undefined,
         start_cursor: undefined,

@@ -27,6 +27,7 @@ export { FrontmatterParser } from './services/markdown/frontmatter-parser.js';
 export { DatabaseValidator } from './services/database/DatabaseValidator.js';
 export { PropertyTypeMapper } from './services/database/PropertyTypeMapper.js';
 export { SchemaIntrospectionService } from './services/database/SchemaIntrospectionService.js';
+export { DatabaseAliasService } from './services/database/DatabaseAliasService.js';
 
 // Adapters
 export { NotionClientService } from './adapters/notion-official/client.js';
@@ -211,6 +212,9 @@ export interface ValidateResponseContract {
     writable: boolean;
   };
 }
+
+// Internal imports for implementation
+import { DatabaseAliasService } from './services/database/DatabaseAliasService.js';
 
 /**
  * Main sync function - High-level API for synchronizing markdown to Notion
@@ -989,6 +993,230 @@ export async function uploadToDatabase(request: DatabaseUploadRequest): Promise<
         context: {
           filePath: request.filePath,
           databaseId: request.databaseId,
+          duration
+        }
+      }
+    };
+  }
+}
+
+/**
+ * Upload markdown file to database using alias-based system
+ * Automatically creates database if alias doesn't exist or permissions are insufficient
+ */
+export async function uploadToDatabaseWithAlias(request: {
+  /** Database alias or ID */
+  databaseAlias: string;
+  /** Path to markdown file */
+  filePath: string;
+  /** Parent page ID for auto-created databases */
+  parentPageId?: string;
+  /** Database title for auto-creation */
+  databaseTitle?: string;
+  /** Notion API key */
+  notionApiKey?: string;
+  /** Auto-create properties from frontmatter */
+  autoCreateProperties?: boolean;
+  /** Update existing content */
+  updateExistingContent?: boolean;
+  /** Validate before upload */
+  validateBeforeUpload?: boolean;
+  /** Force auto-creation when permissions are insufficient */
+  forceAutoCreate?: boolean;
+}): Promise<DatabaseUploadResponse & { aliasInfo?: any }> {
+  const startTime = Date.now();
+
+  try {
+    // Initialize services
+    const notionApiKey = request.notionApiKey || process.env.NOTION_API_KEY;
+    if (!notionApiKey) {
+      return {
+        success: false,
+        error: {
+          code: 'MISSING_API_KEY',
+          message: 'Notion API key is required',
+          context: { filePath: request.filePath }
+        }
+      };
+    }
+
+    const client = new NotionClientService({ apiKey: notionApiKey });
+    const aliasService = new DatabaseAliasService(client, {
+      defaultParentPageId: request.parentPageId
+    });
+
+    // Parse frontmatter to get initial properties
+    const frontmatterParser = new FrontmatterParser();
+    const fileContent = fs.readFileSync(request.filePath, 'utf-8');
+    const parseResult = frontmatterParser.parseFrontmatterContent(fileContent, request.filePath);
+
+    let initialProperties: Record<string, any> = {};
+    if (parseResult.success && parseResult.frontmatter) {
+      initialProperties = parseResult.frontmatter;
+    }
+
+    // Resolve database alias to actual database ID
+    const resolveResult = await aliasService.resolveDatabaseAlias({
+      aliasOrId: request.databaseAlias,
+      autoCreate: false // We'll handle creation manually based on permissions
+    });
+
+    let databaseId: string | null = null;
+    let autoCreated = false;
+
+    if (resolveResult.success && resolveResult.databaseId) {
+      // Database exists - check permissions
+      const permissions = await aliasService.checkDatabasePermissions(resolveResult.databaseId);
+
+      if (!permissions.hasWriteAccess) {
+        // No write permissions - check if force auto-creation is enabled
+        if (request.forceAutoCreate && request.parentPageId) {
+          console.log(`Database ${request.databaseAlias} has insufficient permissions. Force creating new database...`);
+
+          // Create new database with auto-generated alias
+          const timestamp = Date.now();
+          const newAlias = `${request.databaseAlias}-auto-${timestamp}`;
+
+          const createResult = await aliasService.createDatabaseFromAlias({
+            alias: newAlias,
+            parentPageId: request.parentPageId,
+            title: request.databaseTitle || request.databaseAlias,
+            initialProperties: request.autoCreateProperties ? initialProperties : undefined
+          });
+
+          if (createResult.success && createResult.databaseId) {
+            databaseId = createResult.databaseId;
+            autoCreated = true;
+            console.log(`Auto-created database ${newAlias} with ID: ${databaseId}`);
+          } else {
+            return {
+              success: false,
+              error: {
+                code: 'AUTO_CREATION_FAILED',
+                message: `Force creation failed: ${createResult.error}`,
+                context: {
+                  alias: request.databaseAlias,
+                  parentPageId: request.parentPageId,
+                  filePath: request.filePath
+                }
+              }
+            };
+          }
+        } else {
+          return {
+            success: false,
+            error: {
+              code: 'INSUFFICIENT_PERMISSIONS',
+              message: `No write access to database ${request.databaseAlias}. Use forceAutoCreate=true to create new database.`,
+              context: {
+                alias: request.databaseAlias,
+                permissions,
+                filePath: request.filePath
+              }
+            }
+          };
+        }
+      } else {
+        // Permissions are sufficient
+        databaseId = resolveResult.databaseId;
+      }
+    } else {
+      // Database doesn't exist - auto-create if requested
+      if (request.forceAutoCreate && request.parentPageId) {
+        console.log(`Database alias ${request.databaseAlias} not found. Auto-creating...`);
+
+        const createResult = await aliasService.createDatabaseFromAlias({
+          alias: request.databaseAlias,
+          parentPageId: request.parentPageId,
+          title: request.databaseTitle || request.databaseAlias,
+          initialProperties: request.autoCreateProperties ? initialProperties : undefined
+        });
+
+        if (createResult.success && createResult.databaseId) {
+          databaseId = createResult.databaseId;
+          autoCreated = true;
+          console.log(`Auto-created database ${request.databaseAlias} with ID: ${databaseId}`);
+        } else {
+          return {
+            success: false,
+            error: {
+              code: 'AUTO_CREATION_FAILED',
+              message: `Failed to auto-create database: ${createResult.error}`,
+              context: {
+                alias: request.databaseAlias,
+                parentPageId: request.parentPageId,
+                filePath: request.filePath
+              }
+            }
+          };
+        }
+      } else {
+        return {
+          success: false,
+          error: {
+            code: 'ALIAS_RESOLUTION_FAILED',
+            message: resolveResult.error || `Database alias ${request.databaseAlias} not found. Use forceAutoCreate=true to create.`,
+            context: {
+              alias: request.databaseAlias,
+              filePath: request.filePath
+            }
+          }
+        };
+      }
+    }
+
+    if (!databaseId) {
+      return {
+        success: false,
+        error: {
+          code: 'NO_DATABASE_ID',
+          message: 'Failed to resolve or create database',
+          context: {
+            alias: request.databaseAlias,
+            filePath: request.filePath
+          }
+        }
+      };
+    }
+
+    // Use resolved/created database ID for standard upload
+    const uploadResult = await uploadToDatabase({
+      databaseId: databaseId,
+      filePath: request.filePath
+      // Note: Other properties may not be supported by current interface
+    });
+
+    // Add alias information to response
+    if (uploadResult.success) {
+      return {
+        ...uploadResult,
+        aliasInfo: {
+          alias: request.databaseAlias,
+          databaseId: databaseId,
+          autoCreated: autoCreated
+        }
+      };
+    }
+
+    return uploadResult;
+
+  } catch (error) {
+    const duration = Date.now() - startTime;
+    console.error('Upload to database with alias failed:', {
+      error: error instanceof Error ? error.message : 'Unknown error',
+      alias: request.databaseAlias,
+      filePath: request.filePath,
+      duration
+    });
+
+    return {
+      success: false,
+      error: {
+        code: 'UPLOAD_FAILED',
+        message: `Upload failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        context: {
+          alias: request.databaseAlias,
+          filePath: request.filePath,
           duration
         }
       }

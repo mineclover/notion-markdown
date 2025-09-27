@@ -208,7 +208,10 @@ describe('PropertyMapper', () => {
           propertyId: 'name-id',
           propertyName: 'Name',
           propertyType: 'title',
+          notionConfig: { title: {} },
           notionApiConfig: {},
+          dependsOn: [],
+          dependencies: [],
           dependencyCategory: DependencyCategoryEnum.STRUCTURAL,
           criticalityScore: 100
         },
@@ -216,7 +219,10 @@ describe('PropertyMapper', () => {
           propertyId: 'age-id',
           propertyName: 'Age',
           propertyType: 'number',
+          notionConfig: { number: {} },
           notionApiConfig: {},
+          dependsOn: [],
+          dependencies: [],
           dependencyCategory: DependencyCategoryEnum.STRUCTURAL,
           criticalityScore: 50
         },
@@ -224,7 +230,10 @@ describe('PropertyMapper', () => {
           propertyId: 'adult-id',
           propertyName: 'IsAdult',
           propertyType: 'formula',
+          notionConfig: { formula: { expression: 'prop("Age") >= 18' } },
           notionApiConfig: { formula: { expression: 'prop("Age") >= 18' } },
+          dependsOn: ['age-id'],
+          dependencies: [{ category: DependencyCategoryEnum.STRUCTURAL, targetProperty: 'age-id', criticality: 60 }],
           dependencyCategory: DependencyCategoryEnum.COMPUTED,
           criticalityScore: 60
         }
@@ -251,7 +260,10 @@ describe('PropertyMapper', () => {
           propertyId: 'rel-id',
           propertyName: 'Related',
           propertyType: 'relation',
+          notionConfig: { relation: { database_id: 'test-db' } },
           notionApiConfig: {},
+          dependsOn: [],
+          dependencies: [],
           dependencyCategory: DependencyCategoryEnum.STRUCTURAL,
           criticalityScore: 70
         },
@@ -259,12 +271,15 @@ describe('PropertyMapper', () => {
           propertyId: 'sum-id',
           propertyName: 'Sum',
           propertyType: 'rollup',
+          notionConfig: { rollup: { relation_property_name: 'Related', rollup_property_name: 'Value', function: 'sum' } },
           notionApiConfig: {
             rollup: {
               relation_property_name: 'Related',
               rollup_property_name: 'Value'
             }
           },
+          dependsOn: ['rel-id'],
+          dependencies: [{ category: DependencyCategoryEnum.STRUCTURAL, targetProperty: 'rel-id', criticality: 70 }],
           dependencyCategory: DependencyCategoryEnum.COMPUTED,
           criticalityScore: 60
         }
@@ -291,9 +306,12 @@ describe('PropertyMapper', () => {
           propertyId: 'a-id',
           propertyName: 'A',
           propertyType: 'formula',
+          notionConfig: { formula: { expression: 'prop("B") + 1' } },
           notionApiConfig: {
             formula: { expression: 'prop("B") + 1' }
           },
+          dependsOn: ['b-id'],
+          dependencies: [{ category: DependencyCategoryEnum.COMPUTED, targetProperty: 'b-id', criticality: 40 }],
           dependencyCategory: DependencyCategoryEnum.COMPUTED,
           criticalityScore: 40
         },
@@ -301,9 +319,12 @@ describe('PropertyMapper', () => {
           propertyId: 'b-id',
           propertyName: 'B',
           propertyType: 'formula',
+          notionConfig: { formula: { expression: 'prop("A") - 1' } },
           notionApiConfig: {
             formula: { expression: 'prop("A") - 1' }
           },
+          dependsOn: ['a-id'],
+          dependencies: [{ category: DependencyCategoryEnum.COMPUTED, targetProperty: 'a-id', criticality: 40 }],
           dependencyCategory: DependencyCategoryEnum.COMPUTED,
           criticalityScore: 40
         }
@@ -325,7 +346,10 @@ describe('PropertyMapper', () => {
           propertyId: 'title-id',
           propertyName: 'Title',
           propertyType: 'title',
+          notionConfig: { title: {} },
           notionApiConfig: {},
+          dependsOn: [],
+          dependencies: [],
           dependencyCategory: DependencyCategoryEnum.STRUCTURAL,
           criticalityScore: 100
         },
@@ -333,7 +357,10 @@ describe('PropertyMapper', () => {
           propertyId: 'desc-id',
           propertyName: 'Description',
           propertyType: 'rich_text',
+          notionConfig: { rich_text: {} },
           notionApiConfig: {},
+          dependsOn: [],
+          dependencies: [],
           dependencyCategory: DependencyCategoryEnum.STRUCTURAL,
           criticalityScore: 50
         },
@@ -341,7 +368,10 @@ describe('PropertyMapper', () => {
           propertyId: 'created-id',
           propertyName: 'Created',
           propertyType: 'created_time',
+          notionConfig: { created_time: {} },
           notionApiConfig: {},
+          dependsOn: [],
+          dependencies: [],
           dependencyCategory: DependencyCategoryEnum.FUNCTIONAL,
           criticalityScore: 30
         }
@@ -439,11 +469,10 @@ describe('PropertyMapper', () => {
           [type]: {}
         };
 
-        const result = await propertyMapper.mapSchemaProperties({ properties: { [property.name]: property } });
+        const result = propertyMapper.mapNotionPropertyTypes([property]);
 
-        expect(result.success).toBe(true);
-        expect(result.data.mappings).toHaveLength(1);
-        expect(result.data.mappings[0].propertyType).toBe(type);
+        expect(result).toHaveLength(1);
+        expect(result[0].type).toBe(type);
       }
     });
 
@@ -455,11 +484,10 @@ describe('PropertyMapper', () => {
         unsupported_type: {}
       };
 
-      const result = await propertyMapper.mapNotionPropertyTypes([property]);
+      const result = propertyMapper.mapNotionPropertyTypes([property]);
 
-      expect(result.success).toBe(true);
-      expect(result.data.mappings).toHaveLength(1);
-      expect(result.data.mappings[0].propertyType).toBe('unsupported_type');
+      expect(result).toHaveLength(1);
+      expect(result[0].type).toBe('unsupported_type');
       expect(mockLogger.warn).toHaveBeenCalledWith(
         expect.stringContaining('Unsupported property type')
       );
@@ -478,13 +506,13 @@ describe('PropertyMapper', () => {
         }
       };
 
-      const result = await propertyMapper.mapNotionPropertyTypes([selectProperty]);
+      const result = propertyMapper.mapNotionPropertyTypes([selectProperty]);
 
-      expect(result.success).toBe(true);
-      const mapping = result.data.mappings[0];
-      expect(mapping.notionConfig.select.options).toHaveLength(2);
-      expect(mapping.notionConfig.select.options[0].name).toBe('Option 1');
-      expect(mapping.notionConfig.select.options[0].color).toBe('red');
+      expect(result).toHaveLength(1);
+      const mapping = result[0];
+      expect(mapping.config.select.options).toHaveLength(2);
+      expect(mapping.config.select.options[0].name).toBe('Option 1');
+      expect(mapping.config.select.options[0].color).toBe('red');
     });
   });
 
