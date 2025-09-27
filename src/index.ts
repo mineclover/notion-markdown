@@ -6,4 +6,4 @@
  */
 
 // Re-export everything from the main index
-export * from '../lib/notion-markdown/index';
+export * from "../lib/notion-markdown/index";

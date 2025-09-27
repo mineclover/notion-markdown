@@ -1,35 +1,36 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { sync, validate } from '../../lib/notion-markdown/index.js';
-import { writeFileSync, mkdirSync, rmSync } from 'fs';
-import { join } from 'path';
+import { mkdirSync, rmSync, writeFileSync } from "fs";
+import { join } from "path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { sync, validate } from "../../lib/notion-markdown/index.js";
 
 /**
  * Integration Tests: Happy Path Scenarios
- * 
+ *
  * Tests the complete end-to-end workflow from markdown file to Notion upload
  * These tests validate the entire system working together in successful scenarios
- * 
+ *
  * CRITICAL: These tests MUST FAIL before implementation exists
  */
 
-describe('Happy Path Integration', () => {
-  const testDir = join(process.cwd(), 'tests/fixtures/temp');
-  const testPageId = process.env.NOTION_TEST_PAGE_ID || '12345678-1234-1234-1234-123456789abc';
+describe("Happy Path Integration", () => {
+	const testDir = join(process.cwd(), "tests/fixtures/temp");
+	const testPageId =
+		process.env.NOTION_TEST_PAGE_ID || "12345678-1234-1234-1234-123456789abc";
 
-  beforeEach(async () => {
-    // Create temp directory for test files
-    mkdirSync(testDir, { recursive: true });
-  });
+	beforeEach(async () => {
+		// Create temp directory for test files
+		mkdirSync(testDir, { recursive: true });
+	});
 
-  afterEach(async () => {
-    // Cleanup test files
-    rmSync(testDir, { recursive: true, force: true });
-  });
+	afterEach(async () => {
+		// Cleanup test files
+		rmSync(testDir, { recursive: true, force: true });
+	});
 
-  describe('End-to-end sync workflow', () => {
-    it('should successfully validate and sync a simple markdown file to Notion', async () => {
-      // Create test markdown file
-      const simpleMarkdown = `# Simple Test Document
+	describe("End-to-end sync workflow", () => {
+		it("should successfully validate and sync a simple markdown file to Notion", async () => {
+			// Create test markdown file
+			const simpleMarkdown = `# Simple Test Document
 
 This is a test document with basic markdown formatting.
 
@@ -46,54 +47,54 @@ Welcome to our test document. This contains:
 
 This should upload successfully to Notion.`;
 
-      const testFilePath = join(testDir, 'simple.md');
-      writeFileSync(testFilePath, simpleMarkdown);
+			const testFilePath = join(testDir, "simple.md");
+			writeFileSync(testFilePath, simpleMarkdown);
 
-      // Step 1: Validate the file and page
-      const validateRequest = {
-        filePath: testFilePath,
-        pageId: testPageId
-      };
+			// Step 1: Validate the file and page
+			const validateRequest = {
+				filePath: testFilePath,
+				pageId: testPageId,
+			};
 
-      const validationResult = await validate(validateRequest);
-      
-      expect(validationResult.isValid).toBe(true);
-      expect(validationResult.fileInfo).toMatchObject({
-        path: testFilePath,
-        size: expect.any(Number),
-        readable: true
-      });
-      expect(validationResult.pageInfo).toMatchObject({
-        pageId: testPageId,
-        accessible: true,
-        writable: true
-      });
+			const validationResult = await validate(validateRequest);
 
-      // Step 2: Sync the file to Notion
-      const syncRequest = {
-        filePath: testFilePath,
-        pageId: testPageId,
-        options: {
-          preserveFormatting: true,
-          replaceContent: true
-        }
-      };
+			expect(validationResult.isValid).toBe(true);
+			expect(validationResult.fileInfo).toMatchObject({
+				path: testFilePath,
+				size: expect.any(Number),
+				readable: true,
+			});
+			expect(validationResult.pageInfo).toMatchObject({
+				pageId: testPageId,
+				accessible: true,
+				writable: true,
+			});
 
-      const syncResult = await sync(syncRequest);
-      
-      expect(syncResult.success).toBe(true);
-      expect(syncResult.metadata).toMatchObject({
-        pageId: testPageId,
-        title: expect.any(String),
-        blocksCreated: expect.any(Number),
-        duration: expect.any(Number),
-        lastSynced: expect.any(String)
-      });
-      expect(syncResult.metadata?.blocksCreated).toBeGreaterThan(0);
-    });
+			// Step 2: Sync the file to Notion
+			const syncRequest = {
+				filePath: testFilePath,
+				pageId: testPageId,
+				options: {
+					preserveFormatting: true,
+					replaceContent: true,
+				},
+			};
 
-    it('should handle complex markdown with multiple elements', async () => {
-      const complexMarkdown = `# Complex Test Document
+			const syncResult = await sync(syncRequest);
+
+			expect(syncResult.success).toBe(true);
+			expect(syncResult.metadata).toMatchObject({
+				pageId: testPageId,
+				title: expect.any(String),
+				blocksCreated: expect.any(Number),
+				duration: expect.any(Number),
+				lastSynced: expect.any(String),
+			});
+			expect(syncResult.metadata?.blocksCreated).toBeGreaterThan(0);
+		});
+
+		it("should handle complex markdown with multiple elements", async () => {
+			const complexMarkdown = `# Complex Test Document
 
 This document tests various markdown features:
 
@@ -123,50 +124,50 @@ function example() {
 
 This complex document should be properly converted to Notion blocks.`;
 
-      const testFilePath = join(testDir, 'complex.md');
-      writeFileSync(testFilePath, complexMarkdown);
+			const testFilePath = join(testDir, "complex.md");
+			writeFileSync(testFilePath, complexMarkdown);
 
-      const syncRequest = {
-        filePath: testFilePath,
-        pageId: testPageId,
-        options: {
-          preserveFormatting: true,
-          replaceContent: true
-        }
-      };
+			const syncRequest = {
+				filePath: testFilePath,
+				pageId: testPageId,
+				options: {
+					preserveFormatting: true,
+					replaceContent: true,
+				},
+			};
 
-      const result = await sync(syncRequest);
-      
-      expect(result.success).toBe(true);
-      expect(result.metadata?.blocksCreated).toBeGreaterThan(5); // Complex content should create many blocks
-    });
+			const result = await sync(syncRequest);
 
-    it('should handle different sync options', async () => {
-      const testMarkdown = `# Options Test
+			expect(result.success).toBe(true);
+			expect(result.metadata?.blocksCreated).toBeGreaterThan(5); // Complex content should create many blocks
+		});
+
+		it("should handle different sync options", async () => {
+			const testMarkdown = `# Options Test
 
 This tests different sync options.`;
 
-      const testFilePath = join(testDir, 'options.md');
-      writeFileSync(testFilePath, testMarkdown);
+			const testFilePath = join(testDir, "options.md");
+			writeFileSync(testFilePath, testMarkdown);
 
-      // Test with different options
-      const syncRequest = {
-        filePath: testFilePath,
-        pageId: testPageId,
-        options: {
-          preserveFormatting: false,
-          replaceContent: false,
-          includeMetadata: true
-        }
-      };
+			// Test with different options
+			const syncRequest = {
+				filePath: testFilePath,
+				pageId: testPageId,
+				options: {
+					preserveFormatting: false,
+					replaceContent: false,
+					includeMetadata: true,
+				},
+			};
 
-      const result = await sync(syncRequest);
-      
-      expect(result.success).toBe(true);
-      expect(result.metadata).toMatchObject({
-        pageId: testPageId,
-        blocksCreated: expect.any(Number)
-      });
-    });
-  });
+			const result = await sync(syncRequest);
+
+			expect(result.success).toBe(true);
+			expect(result.metadata).toMatchObject({
+				pageId: testPageId,
+				blocksCreated: expect.any(Number),
+			});
+		});
+	});
 });

@@ -4,4 +4,4 @@
  * Simple and powerful library to upload markdown files to Notion
  * Built with clean architecture and comprehensive validation
  */
-export * from '../lib/notion-markdown/index';
+export * from "../lib/notion-markdown/index";

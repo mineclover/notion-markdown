@@ -1,27 +1,19 @@
 {
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "declaration": true,
-    "declarationMap": false,
-    "sourceMap": true,
-    "outDir": "./dist",
-    "rootDir": ".",
-    "moduleResolution": "bundler",
-    "allowSyntheticDefaultImports": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "strict": false,
-    "noImplicitAny": false,
-    "allowJs": true
-  },
-  "include": [
-    "build/**/*",
-    "lib/**/*"
-  ],
-  "exclude": [
-    "tests/**/*",
-    "node_modules",
-    "dist",
-    "**/*.test.ts"
-  ]
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"declaration": true,
+		"declarationMap": false,
+		"sourceMap": true,
+		"outDir": "./dist",
+		"rootDir": ".",
+		"moduleResolution": "bundler",
+		"allowSyntheticDefaultImports": true,
+		"esModuleInterop": true,
+		"skipLibCheck": true,
+		"strict": false,
+		"noImplicitAny": false,
+		"allowJs": true
+	},
+	"include": ["build/**/*", "lib/**/*"],
+	"exclude": ["tests/**/*", "node_modules", "dist", "**/*.test.ts"]
 }

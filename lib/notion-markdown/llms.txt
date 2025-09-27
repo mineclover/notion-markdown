@@ -95,10 +95,10 @@ interface ValidationResult {
 ### High-Level API
 ```typescript
 // Primary sync function
-syncMarkdownToNotion(options: SyncOptionsLegacy): Promise<SyncResultLegacy>
+syncMarkdownToNotion(options: SyncOptions): Promise<SyncResult>
 
 // Validation without sync
-validateMarkdown(options: ValidationOptions): Promise<ValidationResultLegacy>
+validateMarkdown(options: ValidationOptions): Promise<ValidationResult>
 
 // Connection testing
 testNotionConnection(apiKey: string): Promise<ConnectionTestResult>

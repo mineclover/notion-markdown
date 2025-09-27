@@ -54,7 +54,7 @@ console.log('Upload result:', result);
 Upload markdown content to a Notion page.
 
 **Parameters:**
-- `options: SyncOptionsLegacy`
+- `options: SyncOptions`
   - `markdownPath?: string` - Path to markdown file
   - `markdownContent?: string` - Raw markdown content
   - `notionPageId?: string` - Target Notion page ID
@@ -64,7 +64,7 @@ Upload markdown content to a Notion page.
   - `validateBeforeSync?: boolean` - Validate before upload (default: true)
   - `dryRun?: boolean` - Test run without uploading (default: false)
 
-**Returns:** `Promise<SyncResultLegacy>`
+**Returns:** `Promise<SyncResult>`
 
 **Example:**
 ```javascript
@@ -139,7 +139,7 @@ Validate markdown content and Notion connectivity.
   - `notionApiKey?: string` - API key for connection test
   - `notionPageId?: string` - Page ID for access test
 
-**Returns:** `Promise<ValidationResultLegacy>`
+**Returns:** `Promise<ValidationResult>`
 
 **Example:**
 ```javascript
@@ -274,9 +274,9 @@ Generate test markdown files.
 
 ## Types & Interfaces
 
-### `SyncOptionsLegacy`
+### `SyncOptions`
 ```typescript
-interface SyncOptionsLegacy {
+interface SyncOptions {
   markdownPath?: string;
   markdownContent?: string;
   notionPageId?: string;
@@ -288,9 +288,9 @@ interface SyncOptionsLegacy {
 }
 ```
 
-### `SyncResultLegacy`
+### `SyncResult`
 ```typescript
-interface SyncResultLegacy {
+interface SyncResult {
   success: boolean;
   notionPageId?: string;
   blocksCreated: number;

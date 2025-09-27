@@ -1,43 +1,36 @@
 {
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "ES2022",
-    "moduleResolution": "node",
-    "lib": ["ES2022"],
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["lib/notion-markdown/*"],
-      "@/config/*": ["lib/notion-markdown/config/*"],
-      "@/models/*": ["lib/notion-markdown/models/*"],
-      "@/services/*": ["lib/notion-markdown/services/*"],
-      "@/utils/*": ["lib/notion-markdown/utils/*"],
-      "@/cli/*": ["lib/notion-markdown/cli/*"]
-    },
-    "outDir": "./dist",
-    "rootDir": ".",
-    "strict": false,
-    "noImplicitAny": false,
-    "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
-    "declaration": true,
-    "declarationMap": true,
-    "sourceMap": true,
-    "resolveJsonModule": true,
-    "allowImportingTsExtensions": false,
-    "isolatedModules": false,
-    "verbatimModuleSyntax": false,
-    "downlevelIteration": true,
-    "types": ["node", "vitest/globals"]
-  },
-  "include": [
-    "lib/**/*",
-    "tests/**/*"
-  ],
-  "exclude": [
-    "node_modules",
-    "dist",
-    "**/*.js"
-  ]
+	"compilerOptions": {
+		"target": "ES2022",
+		"module": "ES2022",
+		"moduleResolution": "node",
+		"lib": ["ES2022"],
+		"baseUrl": ".",
+		"paths": {
+			"@/*": ["lib/notion-markdown/*"],
+			"@/config/*": ["lib/notion-markdown/config/*"],
+			"@/models/*": ["lib/notion-markdown/models/*"],
+			"@/services/*": ["lib/notion-markdown/services/*"],
+			"@/utils/*": ["lib/notion-markdown/utils/*"],
+			"@/cli/*": ["lib/notion-markdown/cli/*"]
+		},
+		"outDir": "./dist",
+		"rootDir": ".",
+		"strict": false,
+		"noImplicitAny": false,
+		"esModuleInterop": true,
+		"allowSyntheticDefaultImports": true,
+		"skipLibCheck": true,
+		"forceConsistentCasingInFileNames": true,
+		"declaration": true,
+		"declarationMap": true,
+		"sourceMap": true,
+		"resolveJsonModule": true,
+		"allowImportingTsExtensions": false,
+		"isolatedModules": false,
+		"verbatimModuleSyntax": false,
+		"downlevelIteration": true,
+		"types": ["node", "vitest/globals"]
+	},
+	"include": ["lib/**/*", "tests/**/*"],
+	"exclude": ["node_modules", "dist", "**/*.js"]
 }
