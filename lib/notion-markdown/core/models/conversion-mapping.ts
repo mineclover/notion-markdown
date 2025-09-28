@@ -551,7 +551,7 @@ export class ConversionMapping {
 				notionType: "callout",
 				priority: 75,
 				matcher:
-					/^> (\u{1F4A1}|\u{26A0}\u{FE0F}|\u{1F4DD}|\u{1F525}|\u{1F4AF}|\u{2B50}|\u{1F6A8}|\u{2705}|\u{274C}|\u{1F4CB}|\u{1F3AF}|\u{1F50D})\s*\*\*(.+?)\*\*:\s*(.*)$|^> \[(\w+)\]\s*(.*)$|^:::([\w]+)\s*(.*)$/u,
+					/^> (💡|⚠️|📝|🔥|💯|⭐|🚨|✅|❌|📋|🎯|🔍)\s*\*\*(.+?)\*\*:\s*(.*)$|^> \[(\w+)\]\s*(.*)$|^:::([\w]+)\s*(.*)$/u,
 				converter: (element) => {
 					// Use the detected icon or fallback to default
 					const icon = element.icon || this.options.defaultCalloutIcon;
@@ -1062,16 +1062,15 @@ export class ConversionMapping {
 
 		// Enhanced Callouts - detect emoji/icon based callouts and structured formats
 		const emojiCalloutMatch = trimmed.match(
-			/^> (\u{1F4A1}|\u{26A0}\u{FE0F}|\u{1F4DD}|\u{1F525}|\u{1F4AF}|\u{2B50}|\u{1F6A8}|\u{2705}|\u{274C}|\u{1F4CB}|\u{1F3AF}|\u{1F50D}) \*\*(.+?)\*\*:\s*(.*)$/u,
+			/^> (💡|⚠️|📝|🔥|💯|⭐|🚨|✅|❌|📋|🎯|🔍) \*\*(.+?)\*\*:\s*(.*)$/u,
 		);
 		if (emojiCalloutMatch && this.options.enableCallouts) {
 			return {
 				type: "callout",
 				content: `**${emojiCalloutMatch[2]}**: ${emojiCalloutMatch[3]}`,
 				icon:
-					trimmed.match(
-						/^> (\u{1F4A1}|\u{26A0}\u{FE0F}|\u{1F4DD}|\u{1F525}|\u{1F4AF}|\u{2B50}|\u{1F6A8}|\u{2705}|\u{274C}|\u{1F4CB}|\u{1F3AF}|\u{1F50D})/u,
-					)?.[1] || "\u{1F4A1}",
+					trimmed.match(/^> (💡|⚠️|📝|🔥|💯|⭐|🚨|✅|❌|📋|🎯|🔍)/u)?.[1] ||
+					"💡",
 				metadata: { lineNumber, indentLevel },
 			};
 		}
