@@ -5,7 +5,8 @@
  */
 
 /* eslint-env node */
-/* global console:readonly, process:readonly */
+/* eslint no-undef: "off" */
+/* eslint no-unused-vars: "off" */
 
 const fs = require("fs");
 const path = require("path");

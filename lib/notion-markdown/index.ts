@@ -89,8 +89,11 @@ export interface ValidationOptions {
 	maxFileSize?: number;
 	strictMarkdown?: boolean;
 	notionCompatibility?: boolean;
-	notionApiKey?: string;
+	apiKey?: string; // Optional - auto-read from environment if not provided
 	notionPageId?: string;
+
+	// Legacy support
+	notionApiKey?: string; // Deprecated: use apiKey instead
 }
 
 export interface ValidationResult {
@@ -106,6 +109,10 @@ export interface ConnectionTestResult {
 	responseTime: number;
 }
 
+export interface ConnectionTestRequest {
+	apiKey?: string; // Optional - auto-read from environment if not provided
+}
+
 // Legacy type aliases removed in v0.3.0 - use SyncOptions, SyncResult, ValidationResult directly
 
 // Database API types
@@ -118,6 +125,12 @@ export interface DatabaseUploadOptions {
 	validateBeforeSync?: boolean;
 	propertyMappings?: Record<string, string>;
 	propertyTypes?: Record<string, string>;
+}
+
+// New unified interface types
+export interface DatabaseSchemaRequest {
+	databaseId: string;
+	apiKey?: string; // Optional - auto-read from environment if not provided
 }
 
 export interface DatabaseUploadResult {
@@ -217,13 +230,16 @@ export interface SyncOptions {
 	notionPageId?: string;
 	notionDatabaseId?: string;
 
-	// Required authentication
-	notionApiKey: string;
+	// Optional authentication (auto-read from environment if not provided)
+	apiKey?: string;
 
 	// Optional sync configuration
 	overwrite?: boolean;
 	validateBeforeSync?: boolean;
 	dryRun?: boolean;
+
+	// Legacy support
+	notionApiKey?: string; // Deprecated: use apiKey instead
 }
 
 export interface SyncResult {
@@ -252,7 +268,38 @@ export async function syncMarkdownToNotion(
 	try {
 		// Create configuration from options
 		const config = APIConfig.fromEnvironment();
-		config.setNotionApiKey(options.notionApiKey);
+
+		// Handle API key from options or environment
+		let apiKey: string;
+		if (options.apiKey) {
+			apiKey = options.apiKey;
+		} else if (options.notionApiKey) {
+			// Legacy support
+			apiKey = options.notionApiKey;
+		} else {
+			// Auto-read from environment
+			try {
+				apiKey = defaultEnvironmentAdapter.getRequired("NOTION_API_KEY");
+			} catch (error) {
+				return {
+					success: false,
+					blocksCreated: 0,
+					blocksUpdated: 0,
+					blocksSkipped: 0,
+					metadata: {
+						syncDuration: 0,
+						originalFile: options.markdownPath || "",
+						contentHash: "",
+						syncStrategy: "error",
+					},
+					syncedAt: new Date(),
+					error: "Invalid or missing Notion API key",
+					warnings: [],
+				};
+			}
+		}
+
+		config.setNotionApiKey(apiKey);
 
 		// Create sync engine
 		const syncEngine = new SyncEngine(config);
@@ -303,8 +350,25 @@ export async function validateMarkdown(
 	try {
 		// Create configuration
 		const config = APIConfig.fromEnvironment();
-		if (options.notionApiKey) {
-			config.setNotionApiKey(options.notionApiKey);
+
+		// Handle API key from options or environment
+		let apiKey: string | undefined;
+		if (options.apiKey) {
+			apiKey = options.apiKey;
+		} else if (options.notionApiKey) {
+			// Legacy support
+			apiKey = options.notionApiKey;
+		} else if (options.notionCompatibility) {
+			// Only try to read from environment if Notion compatibility is requested
+			try {
+				apiKey = defaultEnvironmentAdapter.getRequired("NOTION_API_KEY");
+			} catch (error) {
+				// API key not available, validation will proceed without Notion checks
+			}
+		}
+
+		if (apiKey) {
+			config.setNotionApiKey(apiKey);
 		}
 
 		// Create validator
@@ -341,11 +405,49 @@ export async function validateMarkdown(
 }
 
 /**
- * Test Notion API connection
+ * Test Notion API connection (legacy interface)
  */
 export async function testNotionConnection(
 	apiKey: string,
+): Promise<ConnectionTestResult>;
+
+/**
+ * Test Notion API connection (unified interface)
+ */
+export async function testNotionConnection(
+	request: ConnectionTestRequest,
+): Promise<ConnectionTestResult>;
+
+/**
+ * Test Notion API connection (implementation)
+ */
+export async function testNotionConnection(
+	apiKeyOrRequest: string | ConnectionTestRequest,
 ): Promise<ConnectionTestResult> {
+	let apiKey: string;
+
+	// Handle both legacy and new interface
+	if (typeof apiKeyOrRequest === 'string') {
+		// Legacy interface: testNotionConnection(apiKey)
+		apiKey = apiKeyOrRequest;
+	} else {
+		// New unified interface: testNotionConnection({ apiKey? })
+		const request = apiKeyOrRequest;
+		if (request.apiKey) {
+			apiKey = request.apiKey;
+		} else {
+			// Auto-read from environment
+			try {
+				apiKey = defaultEnvironmentAdapter.getRequired("NOTION_API_KEY");
+			} catch (error) {
+				return {
+					success: false,
+					message: "Invalid or missing Notion API key",
+					responseTime: 0,
+				};
+			}
+		}
+	}
 	const startTime = Date.now();
 
 	try {
@@ -678,16 +780,63 @@ export function createConfig(): APIConfig {
 
 
 /**
- * Get database schema information
+ * Get database schema information (legacy interface)
  */
 export async function getDatabaseSchema(
 	databaseId: string,
 	apiKey: string,
+): Promise<DatabaseSchemaResult>;
+
+/**
+ * Get database schema information (unified interface)
+ */
+export async function getDatabaseSchema(
+	request: DatabaseSchemaRequest,
+): Promise<DatabaseSchemaResult>;
+
+/**
+ * Get database schema information (implementation)
+ */
+export async function getDatabaseSchema(
+	databaseIdOrRequest: string | DatabaseSchemaRequest,
+	apiKey?: string,
 ): Promise<DatabaseSchemaResult> {
+	// Handle both legacy and new interface
+	let databaseId: string;
+	let resolvedApiKey: string;
+
+	if (typeof databaseIdOrRequest === 'string') {
+		// Legacy interface: getDatabaseSchema(databaseId, apiKey)
+		databaseId = databaseIdOrRequest;
+		if (!apiKey) {
+			throw new Error('API key is required when using legacy interface');
+		}
+		resolvedApiKey = apiKey;
+	} else {
+		// New unified interface: getDatabaseSchema({ databaseId, apiKey? })
+		const request = databaseIdOrRequest;
+		databaseId = request.databaseId;
+		if (request.apiKey) {
+			resolvedApiKey = request.apiKey;
+		} else {
+			// Auto-read from environment
+			try {
+				resolvedApiKey = defaultEnvironmentAdapter.getRequired("NOTION_API_KEY");
+			} catch (error) {
+				return {
+					success: false,
+					databaseId,
+					title: "",
+					properties: [],
+					error: "Invalid or missing Notion API key",
+				};
+			}
+		}
+	}
 	try {
 		// Create configuration
 		const config = APIConfig.fromEnvironment();
-		config.setNotionApiKey(apiKey);
+		config.setNotionApiKey(resolvedApiKey);
 
 		// Create database service
 		const notionConfig = config.getNotionConfig();
@@ -733,6 +882,7 @@ export async function getDatabaseSchema(
 export interface DatabaseUploadRequest {
 	filePath: string;
 	databaseId: string;
+	apiKey?: string; // Optional - auto-read from environment if not provided
 	options?: {
 		validateProperties?: boolean;
 		dryRun?: boolean;
@@ -823,19 +973,25 @@ export async function uploadToDatabase(
 			};
 		}
 
-		// Get API key from environment
+		// Get API key from request or environment
 		let apiKey: string;
-		try {
-			apiKey = defaultEnvironmentAdapter.getRequired("NOTION_API_KEY");
-		} catch (error) {
-			return {
-				success: false,
-				error: {
-					code: "UNAUTHORIZED",
-					message: "Invalid or missing Notion API key",
-					context: {},
-				},
-			};
+		if (request.apiKey) {
+			// Use provided API key
+			apiKey = request.apiKey;
+		} else {
+			// Auto-read from environment
+			try {
+				apiKey = defaultEnvironmentAdapter.getRequired("NOTION_API_KEY");
+			} catch (error) {
+				return {
+					success: false,
+					error: {
+						code: "UNAUTHORIZED",
+						message: "Invalid or missing Notion API key",
+						context: {},
+					},
+				};
+			}
 		}
 
 		// Pre-check for frontmatter before calling legacy function
@@ -1272,7 +1428,10 @@ export async function uploadToDatabaseWithAlias(request: {
 export interface DatabaseValidationRequest {
 	databaseId: string;
 	yamlContent: string;
-	notionApiKey: string;
+	apiKey?: string; // Optional - auto-read from environment if not provided
+
+	// Legacy support
+	notionApiKey?: string; // Deprecated: use apiKey instead
 }
 
 export interface DatabaseValidationResult {
@@ -1306,13 +1465,26 @@ export async function validateDatabaseFrontmatter(
 		if (!request.yamlContent && request.yamlContent !== "") {
 			throw new Error("Missing required parameter: yamlContent or content");
 		}
-		if (!request.notionApiKey) {
-			throw new Error("Missing required parameter: API key or key");
+
+		// Handle API key from request or environment
+		let apiKey: string;
+		if (request.apiKey) {
+			apiKey = request.apiKey;
+		} else if (request.notionApiKey) {
+			// Legacy support
+			apiKey = request.notionApiKey;
+		} else {
+			// Auto-read from environment
+			try {
+				apiKey = defaultEnvironmentAdapter.getRequired("NOTION_API_KEY");
+			} catch (error) {
+				throw new Error("Invalid or missing Notion API key");
+			}
 		}
 
 		// Create configuration
 		const config = APIConfig.fromEnvironment();
-		config.setNotionApiKey(request.notionApiKey);
+		config.setNotionApiKey(apiKey);
 
 		// Create database service
 		const notionConfig = config.getNotionConfig();
