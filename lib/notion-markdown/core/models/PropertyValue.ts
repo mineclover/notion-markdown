@@ -232,11 +232,18 @@ export class PropertyValue {
 
 			case "multi_select":
 				if (!this.isEmpty()) {
-					if (!Array.isArray(this.value)) {
+					let actualValue = this.value;
+
+					// Handle wrapped Notion API format: [{ multi_select: [...] }]
+					if (Array.isArray(this.value) && this.value.length === 1 && this.value[0]?.multi_select) {
+						actualValue = this.value[0].multi_select;
+					}
+
+					if (!Array.isArray(actualValue)) {
 						errors.push("Multi-select value must be an array");
 					} else {
 						// Validate each option
-						for (const option of this.value) {
+						for (const option of actualValue) {
 							if (typeof option !== "string" && !option?.name) {
 								errors.push(
 									"Multi-select options must be strings or have name property",
@@ -250,7 +257,7 @@ export class PropertyValue {
 							const schemaOptionNames = propertySchema.config.options.map(
 								(opt: any) => opt.name,
 							);
-							const valueNames = this.value
+							const valueNames = actualValue
 								.map((option: any) =>
 									typeof option === "string" ? option : option?.name,
 								)
@@ -271,12 +278,21 @@ export class PropertyValue {
 
 			case "date":
 				if (!this.isEmpty()) {
+					let actualValue = this.value;
+
+					// Handle wrapped Notion API format: { date: {...} } or [{ date: {...} }]
+					if (this.value?.date) {
+						actualValue = this.value.date;
+					} else if (Array.isArray(this.value) && this.value.length === 1 && this.value[0]?.date) {
+						actualValue = this.value[0].date;
+					}
+
 					let dateValue;
 
-					if (typeof this.value === "string") {
-						dateValue = new Date(this.value);
-					} else if (this.value?.start) {
-						dateValue = new Date(this.value.start);
+					if (typeof actualValue === "string") {
+						dateValue = new Date(actualValue);
+					} else if (actualValue?.start) {
+						dateValue = new Date(actualValue.start);
 					} else {
 						errors.push("Date value must be a string or have start property");
 						break;
@@ -287,8 +303,8 @@ export class PropertyValue {
 					}
 
 					// Validate end date if present
-					if (this.value?.end) {
-						const endDate = new Date(this.value.end);
+					if (actualValue?.end) {
+						const endDate = new Date(actualValue.end);
 						if (isNaN(endDate.getTime())) {
 							errors.push("Invalid end date format");
 						} else if (endDate < dateValue) {
@@ -372,9 +388,16 @@ export class PropertyValue {
 					? this.value
 					: this.value?.name || "";
 
-			case "multi_select":
-				if (Array.isArray(this.value)) {
-					return this.value
+			case "multi_select": {
+				let actualValue = this.value;
+
+				// Handle wrapped Notion API format: [{ multi_select: [...] }]
+				if (Array.isArray(this.value) && this.value.length === 1 && this.value[0]?.multi_select) {
+					actualValue = this.value[0].multi_select;
+				}
+
+				if (Array.isArray(actualValue)) {
+					return actualValue
 						.map((option) =>
 							typeof option === "string" ? option : option?.name || "",
 						)
@@ -382,17 +405,28 @@ export class PropertyValue {
 						.join(", ");
 				}
 				return String(this.value);
+			}
 
-			case "date":
-				if (typeof this.value === "string") {
-					return this.value;
+			case "date": {
+				let actualValue = this.value;
+
+				// Handle wrapped Notion API format: { date: {...} } or [{ date: {...} }]
+				if (this.value?.date) {
+					actualValue = this.value.date;
+				} else if (Array.isArray(this.value) && this.value.length === 1 && this.value[0]?.date) {
+					actualValue = this.value[0].date;
 				}
-				if (this.value?.start) {
-					return this.value.end
-						? `${this.value.start} - ${this.value.end}`
-						: this.value.start;
+
+				if (typeof actualValue === "string") {
+					return actualValue;
+				}
+				if (actualValue?.start) {
+					return actualValue.end
+						? `${actualValue.start} - ${actualValue.end}`
+						: actualValue.start;
 				}
 				return String(this.value);
+			}
 
 			case "relation":
 				if (Array.isArray(this.value)) {

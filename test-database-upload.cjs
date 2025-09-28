@@ -20,13 +20,12 @@ if (!NOTION_API_KEY) {
 // 테스트용 마크다운 생성
 const testMarkdown = `---
 title: "테스트 문서 - notion-markdown v0.3.0"
-status: "완료"
-priority: "높음"
-tags: ["테스트", "라이브러리", "자동화"]
+status: "Done"
+priority: "High"
+tags: ["test", "notion", "database"]
 created_date: "2025-01-15"
 completed: true
-score: 95
-url: "https://github.com/notion-markdown"
+author: "Claude"
 ---
 
 # 🚀 Notion Markdown Library 테스트

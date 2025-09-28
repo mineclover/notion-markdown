@@ -793,10 +793,10 @@ export async function uploadToDatabase(
 			};
 		}
 
-		// Validate database ID format
-		const uuidRegex =
-			/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-		if (!uuidRegex.test(request.databaseId)) {
+		// Validate database ID format (both with and without hyphens)
+		const uuidWithHyphens = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+		const uuidWithoutHyphens = /^[0-9a-f]{32}$/i;
+		if (!uuidWithHyphens.test(request.databaseId) && !uuidWithoutHyphens.test(request.databaseId)) {
 			return {
 				success: false,
 				error: {
