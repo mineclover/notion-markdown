@@ -333,7 +333,6 @@ export class DownloadPageCommand {
 		}
 	}
 
-
 	/**
 	 * Get the correct number for numbered list items
 	 */

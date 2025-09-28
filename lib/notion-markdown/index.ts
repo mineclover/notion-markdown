@@ -77,8 +77,15 @@ import { BlockConverterService } from "./services/markdown/block-converter.js";
 import { FileReaderService } from "./services/markdown/file-reader.js";
 import { FrontmatterParser } from "./services/markdown/frontmatter-parser.js";
 import { MarkdownParserService } from "./services/markdown/parser.js";
-import { SyncEngine, SyncRequest, SyncResult as EngineSyncResult } from "./services/sync/sync-engine.js";
-import { ValidationResult as ValidatorResult, Validator } from "./services/sync/validator.js";
+import {
+	SyncResult as EngineSyncResult,
+	SyncEngine,
+	SyncRequest,
+} from "./services/sync/sync-engine.js";
+import {
+	Validator,
+	ValidationResult as ValidatorResult,
+} from "./services/sync/validator.js";
 
 // Core types for current API
 
@@ -427,7 +434,7 @@ export async function testNotionConnection(
 	let apiKey: string;
 
 	// Handle both legacy and new interface
-	if (typeof apiKeyOrRequest === 'string') {
+	if (typeof apiKeyOrRequest === "string") {
 		// Legacy interface: testNotionConnection(apiKey)
 		apiKey = apiKeyOrRequest;
 	} else {
@@ -778,7 +785,6 @@ export function createConfig(): APIConfig {
 	return APIConfig.fromEnvironment();
 }
 
-
 /**
  * Get database schema information (legacy interface)
  */
@@ -805,11 +811,11 @@ export async function getDatabaseSchema(
 	let databaseId: string;
 	let resolvedApiKey: string;
 
-	if (typeof databaseIdOrRequest === 'string') {
+	if (typeof databaseIdOrRequest === "string") {
 		// Legacy interface: getDatabaseSchema(databaseId, apiKey)
 		databaseId = databaseIdOrRequest;
 		if (!apiKey) {
-			throw new Error('API key is required when using legacy interface');
+			throw new Error("API key is required when using legacy interface");
 		}
 		resolvedApiKey = apiKey;
 	} else {
@@ -821,7 +827,8 @@ export async function getDatabaseSchema(
 		} else {
 			// Auto-read from environment
 			try {
-				resolvedApiKey = defaultEnvironmentAdapter.getRequired("NOTION_API_KEY");
+				resolvedApiKey =
+					defaultEnvironmentAdapter.getRequired("NOTION_API_KEY");
 			} catch (error) {
 				return {
 					success: false,
@@ -944,9 +951,13 @@ export async function uploadToDatabase(
 		}
 
 		// Validate database ID format (both with and without hyphens)
-		const uuidWithHyphens = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+		const uuidWithHyphens =
+			/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 		const uuidWithoutHyphens = /^[0-9a-f]{32}$/i;
-		if (!uuidWithHyphens.test(request.databaseId) && !uuidWithoutHyphens.test(request.databaseId)) {
+		if (
+			!uuidWithHyphens.test(request.databaseId) &&
+			!uuidWithoutHyphens.test(request.databaseId)
+		) {
 			return {
 				success: false,
 				error: {
@@ -1059,7 +1070,8 @@ export async function uploadToDatabase(
 				success: false,
 				error: {
 					code: "MISSING_FRONTMATTER",
-					message: "Markdown file must contain valid YAML frontmatter for database upload",
+					message:
+						"Markdown file must contain valid YAML frontmatter for database upload",
 					context: { filePath: request.filePath },
 				},
 			};
@@ -1081,7 +1093,9 @@ export async function uploadToDatabase(
 						code: "PROPERTY_VALIDATION_FAILED",
 						message: "One or more frontmatter properties failed validation",
 						context: {
-							validationErrors: errors.map((e: any) => e.message || e.toString()),
+							validationErrors: errors.map(
+								(e: any) => e.message || e.toString(),
+							),
 						},
 					},
 				};
@@ -1097,12 +1111,17 @@ export async function uploadToDatabase(
 					pageId: undefined,
 					databaseId: request.databaseId,
 					uploadedProperties: Object.keys(parseResult.frontmatter),
-					title: parseResult.frontmatter.getProperty("title") || markdownFile.getTitle() || "Document",
+					title:
+						parseResult.frontmatter.getProperty("title") ||
+						markdownFile.getTitle() ||
+						"Document",
 					duration,
 					dryRun: true,
-					validatedProperties: Object.keys(parseResult.frontmatter).map((prop) => ({
-						name: prop,
-					})),
+					validatedProperties: Object.keys(parseResult.frontmatter).map(
+						(prop) => ({
+							name: prop,
+						}),
+					),
 					estimatedBlocks: Math.ceil(markdownFile.content.length / 200), // Rough estimate
 					warnings: [],
 				},
@@ -1126,7 +1145,10 @@ export async function uploadToDatabase(
 				pageId: uploadResult.page.getId(),
 				databaseId: request.databaseId,
 				uploadedProperties: parseResult.frontmatter.getPropertyKeys(),
-				title: parseResult.frontmatter.getProperty("title") || markdownFile.getTitle() || "Document",
+				title:
+					parseResult.frontmatter.getProperty("title") ||
+					markdownFile.getTitle() ||
+					"Document",
 				url: uploadResult.page.getId()
 					? `https://notion.so/${uploadResult.page.getId().replace(/-/g, "")}`
 					: undefined,
@@ -1140,14 +1162,20 @@ export async function uploadToDatabase(
 		} else {
 			// Map database service errors to contract error codes
 			let errorCode = "UPLOAD_FAILED";
-			let errorMessage = uploadResult.validationErrors?.getErrors()?.[0]?.message || "Upload operation failed";
+			let errorMessage =
+				uploadResult.validationErrors?.getErrors()?.[0]?.message ||
+				"Upload operation failed";
 
 			if (errorMessage.includes("not found") || errorMessage.includes("404")) {
 				errorCode = "DATABASE_NOT_FOUND";
 				errorMessage = "The specified database could not be found or accessed";
-			} else if (errorMessage.includes("permission") || errorMessage.includes("access")) {
+			} else if (
+				errorMessage.includes("permission") ||
+				errorMessage.includes("access")
+			) {
 				errorCode = "DATABASE_ACCESS_DENIED";
-				errorMessage = "API key does not have write permission to this database";
+				errorMessage =
+					"API key does not have write permission to this database";
 			}
 
 			return {

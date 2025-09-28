@@ -235,7 +235,11 @@ export class PropertyValue {
 					let actualValue = this.value;
 
 					// Handle wrapped Notion API format: [{ multi_select: [...] }]
-					if (Array.isArray(this.value) && this.value.length === 1 && this.value[0]?.multi_select) {
+					if (
+						Array.isArray(this.value) &&
+						this.value.length === 1 &&
+						this.value[0]?.multi_select
+					) {
 						actualValue = this.value[0].multi_select;
 					}
 
@@ -283,7 +287,11 @@ export class PropertyValue {
 					// Handle wrapped Notion API format: { date: {...} } or [{ date: {...} }]
 					if (this.value?.date) {
 						actualValue = this.value.date;
-					} else if (Array.isArray(this.value) && this.value.length === 1 && this.value[0]?.date) {
+					} else if (
+						Array.isArray(this.value) &&
+						this.value.length === 1 &&
+						this.value[0]?.date
+					) {
 						actualValue = this.value[0].date;
 					}
 
@@ -392,7 +400,11 @@ export class PropertyValue {
 				let actualValue = this.value;
 
 				// Handle wrapped Notion API format: [{ multi_select: [...] }]
-				if (Array.isArray(this.value) && this.value.length === 1 && this.value[0]?.multi_select) {
+				if (
+					Array.isArray(this.value) &&
+					this.value.length === 1 &&
+					this.value[0]?.multi_select
+				) {
 					actualValue = this.value[0].multi_select;
 				}
 
@@ -413,7 +425,11 @@ export class PropertyValue {
 				// Handle wrapped Notion API format: { date: {...} } or [{ date: {...} }]
 				if (this.value?.date) {
 					actualValue = this.value.date;
-				} else if (Array.isArray(this.value) && this.value.length === 1 && this.value[0]?.date) {
+				} else if (
+					Array.isArray(this.value) &&
+					this.value.length === 1 &&
+					this.value[0]?.date
+				) {
 					actualValue = this.value[0].date;
 				}
 
