@@ -195,6 +195,19 @@ export class DownloadPageCommand {
 		return lines.join("\n\n");
 	}
 
+	/**
+	 * Calculate indentation level based on block hierarchy
+	 */
+	private calculateIndentLevel(
+		block: any,
+		index: number,
+		allBlocks: any[],
+	): number {
+		// Simple heuristic for now - would need more sophisticated logic
+		// to properly detect Notion's nested structure from block data
+		return 0;
+	}
+
 	private convertSingleBlockWithContext(
 		block: any,
 		index: number,
@@ -320,18 +333,6 @@ export class DownloadPageCommand {
 		}
 	}
 
-	/**
-	 * Calculate indentation level based on block hierarchy
-	 */
-	private calculateIndentLevel(
-		block: any,
-		index: number,
-		allBlocks: any[],
-	): number {
-		// Simple heuristic for now - would need more sophisticated logic
-		// to properly detect Notion's nested structure from block data
-		return 0;
-	}
 
 	/**
 	 * Get the correct number for numbered list items
