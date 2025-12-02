@@ -29,12 +29,12 @@
 		"node": ">=16.0.0"
 	},
 	"scripts": {
-		"build": "npm run clean && rollup -c && npm run postbuild",
+		"build": "pnpm run clean && rollup -c && pnpm run postbuild",
 		"postbuild": "echo '{\"type\": \"commonjs\"}' > dist/package.json",
 		"build:tsc": "tsc --project tsconfig.build.json",
 		"clean": "rm -rf dist",
 		"dev": "rollup -c --watch",
-		"prepublishOnly": "npm run build",
+		"prepublishOnly": "pnpm run build",
 		"start": "node dist/cli.js",
 		"test": "vitest",
 		"test:watch": "vitest --watch",
@@ -48,7 +48,7 @@
 		"lint": "biome check lib/ tests/ examples/",
 		"lint:fix": "biome check --write",
 		"format": "biome format --write",
-		"quality": "npm run typecheck && npm run lint && npm run test:unit"
+		"quality": "pnpm run typecheck && pnpm run lint && pnpm run test:unit"
 	},
 	"keywords": [
 		"notion",
