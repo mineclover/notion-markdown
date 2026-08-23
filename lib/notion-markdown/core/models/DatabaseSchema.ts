@@ -479,7 +479,7 @@ export class DatabaseSchema {
 					inputLower,
 					propertyLower,
 				);
-				if (similarity > 0.6) {
+				if (similarity >= 0.6) {
 					matches.push(propertyName);
 				}
 			}

@@ -40,6 +40,60 @@ export interface VerificationResult {
 	};
 }
 
+const SUPPORTED_ALGORITHMS = new Set<ChecksumAlgorithm>([
+	"md5",
+	"sha1",
+	"sha256",
+	"sha512",
+]);
+const SUPPORTED_ENCODINGS = new Set<NonNullable<ChecksumOptions["encoding"]>>([
+	"hex",
+	"base64",
+	"base64url",
+]);
+
+function normalizeOptions(
+	options: ChecksumOptions,
+): Required<
+	Pick<ChecksumOptions, "algorithm" | "encoding" | "includeMetadata">
+> &
+	Pick<ChecksumOptions, "truncate" | "salt"> {
+	return {
+		algorithm: SUPPORTED_ALGORITHMS.has(options.algorithm as ChecksumAlgorithm)
+			? (options.algorithm as ChecksumAlgorithm)
+			: "sha256",
+		encoding: SUPPORTED_ENCODINGS.has(
+			options.encoding as NonNullable<ChecksumOptions["encoding"]>,
+		)
+			? (options.encoding as NonNullable<ChecksumOptions["encoding"]>)
+			: "hex",
+		includeMetadata: options.includeMetadata ?? false,
+		truncate: options.truncate,
+		salt: options.salt,
+	};
+}
+
+function serializeData(data: string | Buffer | object): string {
+	if (Buffer.isBuffer(data)) {
+		return data.toString();
+	}
+
+	if (typeof data !== "object" || data === null) {
+		return String(data);
+	}
+
+	const seen = new WeakSet<object>();
+	return JSON.stringify(data, (_key, value) => {
+		if (typeof value === "object" && value !== null) {
+			if (seen.has(value)) {
+				return "[Circular]";
+			}
+			seen.add(value);
+		}
+		return value;
+	});
+}
+
 /**
  * Generate a checksum for any data
  */
@@ -47,23 +101,9 @@ export function generateChecksum(
 	data: string | Buffer | object,
 	options: ChecksumOptions = {},
 ): ChecksumResult {
-	const {
-		algorithm = "sha256",
-		encoding = "hex",
-		truncate,
-		salt,
-		includeMetadata = false,
-	} = options;
-
-	// Convert data to string if it's an object
-	let dataString: string;
-	if (typeof data === "object" && !Buffer.isBuffer(data)) {
-		dataString = JSON.stringify(data, null, 0);
-	} else if (Buffer.isBuffer(data)) {
-		dataString = data.toString();
-	} else {
-		dataString = data;
-	}
+	const { algorithm, encoding, truncate, salt, includeMetadata } =
+		normalizeOptions(options);
+	let dataString = serializeData(data);
 
 	// Add salt if provided
 	if (salt) {
@@ -74,10 +114,10 @@ export function generateChecksum(
 	const hash = createHash(algorithm);
 	hash.update(dataString);
 
-	let checksum = hash.digest(encoding as any);
+	let checksum = hash.digest(encoding);
 
 	// Truncate if requested
-	if (truncate && truncate > 0) {
+	if (truncate !== undefined && truncate >= 0) {
 		checksum = checksum.substring(0, truncate);
 	}
 
@@ -133,26 +173,17 @@ export function generateHMACChecksum(
 	secret: string,
 	options: ChecksumOptions = {},
 ): ChecksumResult {
-	const { algorithm = "sha256", encoding = "hex", truncate } = options;
-
-	// Convert data to string if it's an object
-	let dataString: string;
-	if (typeof data === "object" && !Buffer.isBuffer(data)) {
-		dataString = JSON.stringify(data, null, 0);
-	} else if (Buffer.isBuffer(data)) {
-		dataString = data.toString();
-	} else {
-		dataString = data;
-	}
+	const { algorithm, encoding, truncate } = normalizeOptions(options);
+	const dataString = serializeData(data);
 
 	// Create HMAC
 	const hmac = createHmac(algorithm, secret);
 	hmac.update(dataString);
 
-	let checksum = hmac.digest(encoding as any);
+	let checksum = hmac.digest(encoding);
 
 	// Truncate if requested
-	if (truncate && truncate > 0) {
+	if (truncate !== undefined && truncate >= 0) {
 		checksum = checksum.substring(0, truncate);
 	}
 
@@ -270,6 +301,7 @@ export function verifyBackupIntegrity(
 	if (!backupData || typeof backupData !== "object") {
 		dataIntegrity = false;
 		details.push("Backup data is not a valid object");
+		return { isValid: false, dataIntegrity, details };
 	}
 
 	if (!backupData.schemaData) {
@@ -285,11 +317,7 @@ export function verifyBackupIntegrity(
 	// Checksum validation if provided
 	if (expectedChecksum && dataIntegrity) {
 		const actualChecksum = generateBackupChecksum(backupData, false);
-		const verification = verifyChecksum(backupData, expectedChecksum, {
-			algorithm: "sha256",
-		});
-
-		checksumMatch = verification.isValid;
+		checksumMatch = actualChecksum.checksum === expectedChecksum;
 		if (!checksumMatch) {
 			details.push(
 				`Checksum mismatch: expected ${expectedChecksum}, got ${actualChecksum.checksum}`,

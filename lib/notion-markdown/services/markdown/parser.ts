@@ -147,8 +147,8 @@ export class MarkdownParserService {
 			// Extract metadata from content
 			if (this.options.extractMetadata) {
 				result.metadata = {
-					...result.metadata,
 					...this.extractMetadata(result.elements, processedContent),
+					...result.metadata,
 				};
 			}
 
@@ -270,7 +270,7 @@ export class MarkdownParserService {
 				}
 
 				// Check for unmatched brackets
-				const brackets = line.match(/\[[^\]]*\](?!\()/g);
+				const brackets = line.match(/\[[^\]]*(?:\](?!\()|$)/g);
 				if (brackets) {
 					brackets.forEach(() => {
 						warnings.push({
@@ -335,7 +335,7 @@ export class MarkdownParserService {
 
 		lines.forEach((line, index) => {
 			// Regular links
-			const linkMatches = line.matchAll(/\[([^\]]*)\]\(([^)]+)\)/g);
+			const linkMatches = line.matchAll(/(?<!!)\[([^\]]*)\]\(([^)]+)\)/g);
 			for (const match of linkMatches) {
 				links.push({
 					text: match[1],
@@ -400,7 +400,10 @@ export class MarkdownParserService {
 			const frontmatterText = match[1];
 			const frontmatter: Record<string, any> = {};
 
-			frontmatterText.split("\n").forEach((line) => {
+			for (const line of frontmatterText.split("\n")) {
+				if (line.trim() && !/^[A-Za-z_][\w-]*\s*:/.test(line)) {
+					throw new Error("Malformed frontmatter entry");
+				}
 				const colonIndex = line.indexOf(":");
 				if (colonIndex > 0) {
 					const key = line.substring(0, colonIndex).trim();
@@ -416,7 +419,7 @@ export class MarkdownParserService {
 						frontmatter[key] = value.replace(/^["']|["']$/g, ""); // Remove quotes
 					}
 				}
-			});
+			}
 
 			return {
 				content: content.substring(match[0].length),
@@ -442,25 +445,26 @@ export class MarkdownParserService {
 			const lineNumber = i + 1;
 
 			// Handle code blocks
-			if (trimmedLine.startsWith("```")) {
-				if (!inCodeBlock) {
-					inCodeBlock = true;
-					codeLanguage = trimmedLine.substring(3).trim();
-					codeBlockLines = [];
-					codeStartLine = lineNumber;
-				} else {
-					inCodeBlock = false;
-					if (this.options.enableCodeBlocks) {
-						elements.push({
-							type: "code",
-							content: codeBlockLines.join("\n"),
-							language: codeLanguage,
-							metadata: {
-								lineNumber: codeStartLine,
-								rawMarkdown: `\`\`\`${codeLanguage}\n${codeBlockLines.join("\n")}\n\`\`\``,
-							},
-						});
-					}
+			if (!inCodeBlock && trimmedLine.startsWith("```")) {
+				inCodeBlock = true;
+				codeLanguage = trimmedLine.substring(3).trim();
+				codeBlockLines = [];
+				codeStartLine = lineNumber;
+				continue;
+			}
+
+			if (inCodeBlock && trimmedLine === "```") {
+				inCodeBlock = false;
+				if (this.options.enableCodeBlocks) {
+					elements.push({
+						type: "code",
+						content: codeBlockLines.join("\n"),
+						language: codeLanguage,
+						metadata: {
+							lineNumber: codeStartLine,
+							rawMarkdown: `\`\`\`${codeLanguage}\n${codeBlockLines.join("\n")}\n\`\`\``,
+						},
+					});
 				}
 				continue;
 			}
@@ -615,7 +619,7 @@ export class MarkdownParserService {
 	} {
 		return {
 			bold: /\*\*.*?\*\*|__.*?__/.test(text),
-			italic: /\*.*?\*|_.*?_/.test(text),
+			italic: /\*.*?\*|_.*?_/.test(text.replace(/\*\*.*?\*\*|__.*?__/g, "")),
 			code: /`.*?`/.test(text),
 			strikethrough: /~~.*?~~/.test(text),
 		};

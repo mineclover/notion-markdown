@@ -26,7 +26,7 @@ export default defineConfig({
 		poolOptions: {
 			forks: {
 				singleFork: true, // Always use single fork to reduce memory
-				isolate: false,
+				isolate: true,
 			},
 		},
 		// Ensure environment variables are passed to test processes
@@ -35,7 +35,7 @@ export default defineConfig({
 			NODE_ENV: "test",
 		},
 		// Test isolation and cleanup
-		isolate: false, // Disable isolation to reduce memory usage
+		isolate: true,
 		// Coverage settings
 		coverage: {
 			provider: "v8",

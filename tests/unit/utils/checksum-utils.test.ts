@@ -672,7 +672,7 @@ describe("Checksum Utilities", () => {
 	describe("edge cases and error handling", () => {
 		it("should handle very large data", () => {
 			const largeData = "x".repeat(100000);
-			const result = generateChecksum(largeData);
+			const result = generateChecksum(largeData, { includeMetadata: true });
 
 			expect(result.checksum).toBeTruthy();
 			expect(result.metadata?.dataSize).toBe(100000);

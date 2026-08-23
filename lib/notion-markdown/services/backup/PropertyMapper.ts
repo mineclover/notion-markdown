@@ -88,6 +88,12 @@ export class PropertyMapper {
 
 			// Process each property
 			for (const property of request.properties) {
+				if (!property?.id || !property?.name || !property?.type) {
+					warnings.push("Skipping property with missing id, name, or type");
+					this.logger.warn("Skipping malformed property", { property });
+					continue;
+				}
+
 				// Skip system properties if not requested
 				if (
 					!request.includeSystemProperties &&
@@ -124,7 +130,7 @@ export class PropertyMapper {
 			}
 
 			const result: PropertyMappingResult = {
-				success: true,
+				success: warnings.length === 0,
 				mappings,
 				dependencyGraph,
 				categories,
@@ -328,7 +334,7 @@ export class PropertyMapper {
 
 			default:
 				// Unknown property type - store as-is
-				this.logger.warn("Unknown property type encountered", {
+				this.logger.warn("Unsupported property type", {
 					propertyType: property.type,
 					propertyId: property.id,
 				});
@@ -401,8 +407,8 @@ export class PropertyMapper {
 			baseScore = 80;
 			factors.push("Relation property (data integrity)");
 		} else if (property.type === "formula" || property.type === "rollup") {
-			baseScore = 60;
-			factors.push("Computed property");
+			baseScore = 5;
+			factors.push("Computed property (auto-generated)");
 		} else if (
 			[
 				"created_time",

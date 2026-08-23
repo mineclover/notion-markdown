@@ -296,12 +296,12 @@ Content 3
 
 			const toc = parser.extractTableOfContents(content);
 
-			expect(toc).toHaveLength(3);
+			expect(toc).toHaveLength(1);
 			expect(toc[0].level).toBe(1);
 			expect(toc[0].title).toBe("Title 1");
 			expect(toc[0].anchor).toBe("title-1");
-			expect(toc[1].level).toBe(2);
-			expect(toc[2].level).toBe(3);
+			expect(toc[0].children![0].level).toBe(2);
+			expect(toc[0].children![0].children![0].level).toBe(3);
 		});
 
 		it("should extract hierarchical table of contents", () => {
@@ -329,7 +329,7 @@ Content 3
 
 			const toc = parser.extractTableOfContents(content);
 
-			expect(toc[0].anchor).toBe("title-with-spaces--special-characters");
+			expect(toc[0].anchor).toBe("title-with-spaces-special-characters");
 		});
 
 		it("should handle empty content", () => {

@@ -725,8 +725,10 @@ Content`;
 				},
 			);
 
-			expect(mockResult.propertyValidations.title.warnings).toContain(
-				expect.stringContaining("doesn't match schema type"),
+			expect(mockResult.propertyValidations.title.warnings).toEqual(
+				expect.arrayContaining([
+					expect.stringContaining("doesn't match schema type"),
+				]),
 			);
 		});
 	});
